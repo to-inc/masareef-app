@@ -6,7 +6,8 @@ import { otherDisplayCurrency } from '../state/display.js';
 import { METHODS } from '../state/entryPayload.js';
 import { getDefaultMethod, setDefaultMethod, getDisplay, setDisplay, debugOn } from '../state/settings.js';
 import { supportsAction, loadBuild } from '../state/capabilities.js';
-import { debugShot, debugNote } from '../api/index.js';
+import { debugShot, debugNote, voiceNote } from '../api/index.js';
+import { canRecord, createRecorder, sendRecording } from '../state/voiceNote.js';
 import { prepareScreenshot } from '../lib/receipt-image.js';
 import { newClientId } from '../lib/dates.js';
 import { gatherFacts, judge } from '../state/selfCheck.js';
@@ -152,6 +153,64 @@ export function DebugShots({ send = debugShot, sendNote = debugNote, prepare = p
 }
 
 /**
+ * «قول رأيك» — ONE BIG BUTTON (Tarek, 2026-11-27: «feedback must be very simple for Dad,
+ * maybe just recording his voice»). Tap: it listens. Tap again: it sends. A failed send
+ * keeps the recording for «Send again»; a refused microphone says what to do instead.
+ * The logic is state/voiceNote.js; the suite is scripts/test-voice-note.mjs.
+ */
+export function VoiceNote({ send = voiceNote, makeRecorder = createRecorder, tickMs = 1000 }) {
+  const [phase, setPhase] = useState('idle');   // idle | asking | recording | sending | sent | failed | nomic
+  const [secs, setSecs] = useState(0);
+  const rec = useRef(null), take = useRef(null), batch = useRef(null), tick = useRef(null);
+  useEffect(() => () => { if (tick.current) clearInterval(tick.current); if (rec.current) rec.current.cancel(); }, []);
+  const deliver = async () => {
+    setPhase('sending');
+    const r = await sendRecording(take.current, { send, batch: batch.current });
+    setPhase(r && r.ok ? 'sent' : 'failed');
+    if (r && r.ok) take.current = null;
+  };
+  const finish = async () => {
+    if (tick.current) clearInterval(tick.current);
+    tick.current = null;
+    const r = rec.current; rec.current = null;
+    take.current = r ? await r.stop() : null;
+    if (take.current) await deliver(); else setPhase('idle');
+  };
+  const begin = async () => {
+    batch.current = newClientId().replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+    setSecs(0); setPhase('asking');
+    const r = makeRecorder({ onLimit: () => finish() });
+    try { await r.start(); } catch { setPhase('nomic'); return; }
+    rec.current = r; setPhase('recording');
+    const t0 = Date.now();
+    tick.current = setInterval(() => setSecs(Math.round((Date.now() - t0) / 1000)), tickMs);
+  };
+  const onTap = phase === 'recording' ? finish : phase === 'failed' ? deliver : begin;
+  const busy = phase === 'asking' || phase === 'sending';
+  const live = phase === 'recording';
+  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const words = live ? S.voiceStop(clock) : phase === 'sending' ? S.voiceSending : phase === 'failed' ? S.voiceRetry : S.voiceTitle;
+  return (
+    <div data-voice-note data-phase={phase} style={{ marginTop: SPACE.gap }}>
+      <button onClick={onTap} disabled={busy} aria-pressed={live}
+        style={{ width: '100%', minHeight: TAP * 1.6, borderRadius: RADIUS.row, border: 'none',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12,
+          background: live ? C.conflictInk : C.harbor, color: C.onDark, fontSize: TYPE.section, fontWeight: 700, opacity: busy ? 0.7 : 1 }}>
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+          {live ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+            : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
+        </svg>
+        <span>{words}</span>
+      </button>
+      <div role="status" aria-live="polite" style={{ fontSize: TYPE.label, lineHeight: 1.6, marginTop: 8,
+        color: phase === 'failed' || phase === 'nomic' ? C.conflictInk : C.muted }}>
+        {phase === 'sent' ? S.voiceSent : phase === 'failed' ? S.voiceFailed : phase === 'nomic' ? S.voiceNoMic : S.voiceHint}
+      </div>
+    </div>
+  );
+}
+
+/**
  * SETTINGS IN SHORT GROUPS (design audit 2026-10-18): each group is one line —
  * its name and what it is set to — and opens with a tap (the platform's own
  * <details>, so it is keyboard- and VoiceOver-native). Currency & language, the
@@ -267,6 +326,9 @@ export default function SettingsSheet({ displayCurrency, onFlipCurrency, onClose
               {S.settingsClose}
             </button>
           </div>
+
+          {/* «قول رأيك» first, above every group: the one thing Dad may come here for (2026-11-27). */}
+          {supportsAction(build, 'voice_note') && canRecord() && <VoiceNote />}
 
           {/* ═══ the ONE named section — currency & language ═══ */}
           <Group title={S.settingsLangCurrency} summary={`${S.langName} · ${unitFor(displayCurrency)}`} open>

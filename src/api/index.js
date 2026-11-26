@@ -184,6 +184,11 @@ export const debugNote = ({ note, batch }) =>
   (USING_MOCK ? Promise.resolve({ ok: false, v: 1, error: 'unknown_action' })
     : call({ action: 'debug_note', note, batch }, 'write'));
 
+/** «قول رأيك» — one voice recording → «<archive>/Debug screenshots» for the daily fix task (2026-11-27). */
+export const voiceNote = ({ audio, mediaType, batch }) =>
+  (USING_MOCK ? Promise.resolve({ ok: false, v: 1, error: 'unknown_action' })
+    : call({ action: 'voice_note', audio, mediaType, batch }, 'write'));
+
 /** The app's usage diary for the day — «Usage logs» on his Drive (2026-10-18). */
 export const usageLog = ({ events, device, batch }) =>
   (USING_MOCK ? Promise.resolve({ ok: false, v: 1, error: 'unknown_action' })

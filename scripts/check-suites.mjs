@@ -237,7 +237,10 @@ import { dirname, join } from 'node:path';
  */
 // 7241 on 2026-11-01 (share-sheet photos): +7 test-held-photos, +1 test-names for the
 // new src/state/heldPhotos.js (80 → 81 measured against main in a stash).
-const EXPECTED_ASSERTIONS = 7348;
+// 7423 on 2026-11-27 («قول رأيك» voice note + the book's own categories): +9 test-voice-note,
+// +65 test-i18n for the eight voice strings, +1 test-names for src/state/voiceNote.js — measured
+// suite by suite against origin/main (4169273, 7348) in a clean worktree.
+const EXPECTED_ASSERTIONS = 7423;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [
@@ -310,7 +313,7 @@ const SUITES = [
   'test-chunk-u1.mjs',
   'test-chunk-u4.mjs',
   'test-chunk-s2.mjs',
-  'test-chunk-u3.mjs', 'test-chunk-pred.mjs', 'test-chunk-home-series.mjs', 'test-refactor-ui.mjs', 'test-usage.mjs', 'test-night.mjs', 'test-pwa-life.mjs', 'test-held-photos.mjs',
+  'test-chunk-u3.mjs', 'test-chunk-pred.mjs', 'test-chunk-home-series.mjs', 'test-refactor-ui.mjs', 'test-usage.mjs', 'test-night.mjs', 'test-pwa-life.mjs', 'test-held-photos.mjs', 'test-voice-note.mjs',
 ];
 
 const here = dirname(fileURLToPath(import.meta.url));

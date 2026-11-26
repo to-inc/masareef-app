@@ -1,4 +1,17 @@
 import { CATEGORIES } from '../lib/constants.js';
+import { loadBuild } from './capabilities.js';
+
+/**
+ * THE LABELS THIS BOOK TAKES (audit 2026-11-27, Fable's second opinion, verified):
+ * CATEGORIES is every install's list — Tarek's eleven extras included — so Dad's grid
+ * offered labels his sheet does not have, and a tap on one wrote ❓ or was refused.
+ * The server now names its own (`build.categoryNames`); an older server says nothing,
+ * and then the grid stays exactly as it was.
+ */
+export function bookCategories(build = loadBuild()) {
+  const names = build && Array.isArray(build.categoryNames) ? build.categoryNames.map((c) => String(c).trim()) : null;
+  return names && names.length ? CATEGORIES.filter((c) => names.includes(c)) : CATEGORIES;
+}
 
 /**
  * THE ORDER OF EVERY CATEGORY GRID (Tarek, 2026-10-10: «reorganise the categories
@@ -27,15 +40,15 @@ const SHELVES = [
 const KIN = SHELVES.flatMap(([, cs]) => cs);
 const LEAD = 6;
 
-export function orderCategories(use) {
-  if (!use) return CATEGORIES;
+export function orderCategories(use, all = bookCategories()) {
+  if (!use) return all;
   // The sheet stores some labels with a stray space ('Elect. Recharge '); the
   // grids use trimmed forms, so the counts are keyed the same way (audit).
   const raw = use;
   use = {};
   for (const [k, v] of Object.entries(raw)) use[k.trim()] = (use[k.trim()] || 0) + v;
-  const kin = KIN.filter((c) => CATEGORIES.includes(c))
-    .concat(CATEGORIES.filter((c) => !KIN.includes(c)));            // a label added later still shows
+  const kin = KIN.filter((c) => all.includes(c))
+    .concat(all.filter((c) => !KIN.includes(c)));            // a label added later still shows
   const lead = kin.filter((c) => use[c] > 0)
     .sort((a, b) => use[b] - use[a] || kin.indexOf(a) - kin.indexOf(b))
     .slice(0, LEAD);
@@ -58,7 +71,7 @@ export function shelvesOf(use) {
     .filter((g) => g.cats.length);
 }
 
-let current = CATEGORIES;
+let current = orderCategories(null);
 let shelves = shelvesOf(null);
 /** Called by the shell whenever a summary arrives. */
 export function setCategoryUse(use) { current = orderCategories(use); shelves = shelvesOf(use); }
