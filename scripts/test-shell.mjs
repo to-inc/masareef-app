@@ -60,6 +60,13 @@ try {
   ok(on.includes(AR.debugLogSend) && on.includes(AR.debugLogPrivacy), 'S.20 a failed read offers «⚑» with its privacy line');
   ok(/dashed #9A4F41[^"]*min-height:48px|min-height:48px[^"]*dashed #9A4F41/.test(on), 'S.21 the dashed terracotta ghost, at 48px (R3: the 44 exception is withdrawn)');
   ok(!renderToStaticMarkup(createElement(JobsList, props)).includes(AR.debugLogSend), 'S.22 no handler, no button — a server without `debuglog` shows nothing');
+
+  // ——— the per-phone app name (Tarek, 2026-12-12): Settings → «App name» + Save
+  const { AppNameRow } = await vite.ssrLoadModule('/src/views/SettingsSheet.jsx');
+  const row = renderToStaticMarkup(createElement(AppNameRow));
+  ok(row.includes(AR.settingsAppName) && row.includes(AR.settingsAppNameSave) && /<input[^>]*id="app-name"[^>]*maxLength="40"|<input[^>]*maxLength="40"[^>]*id="app-name"/i.test(row)
+    && row.includes(`placeholder="${AR.appName}"`) && /type="submit"/.test(row),
+    'S.29 Settings offers «App name»: a labelled field (default name as its hint, 40 max) and Save');
 } finally { await vite.close(); }
 // ——— E-017: full screen on iPhone, and a version he can read
 ok(/root\.style\.background = el\.style\.background;/.test(app) && /root\.style\.backgroundColor = el\.dataset\.edge;/.test(app)

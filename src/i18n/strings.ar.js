@@ -716,6 +716,9 @@ export const AR = {
   settingsClose: 'إقفل',
   settingsLangCurrency: 'العملة واللغة',
   settingsLanguage: 'اللغة',
+  // الاسم اللي التليفون ده بيعرضه (state/appName.js). فاضي = الاسم العادي.
+  settingsAppName: 'اسم التطبيق',
+  settingsAppNameSave: 'احفظ',
   settingsCurrency: 'العملة',
   settingsCurrencyNote: 'العملة اللي الدفتر بيتقري بيها. مفيش تحويل هنا: صفوف الجنيه بتتحسب بقيمتها اللي اتسجلت ساعتها، واللي من غير قيمة بتتكتب لوحدها.',
 

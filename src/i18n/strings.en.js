@@ -708,6 +708,9 @@ export const EN = {
   settingsClose: 'Close',
   settingsLangCurrency: 'Currency & language',
   settingsLanguage: 'Language',
+  // The name this phone shows (state/appName.js). Empty = the default name.
+  settingsAppName: 'App name',
+  settingsAppNameSave: 'Save',
   settingsCurrency: 'Currency',
   settingsCurrencyNote: 'Which unit the Book reads in. Nothing is converted here: pound rows count at the euro value stamped when they were logged, and rows without one are listed apart.',
 

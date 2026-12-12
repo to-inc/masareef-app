@@ -294,6 +294,42 @@ eq(otherLang('en'), 'ar', 'and Arabic from English');
   if (bad.length === 0) pass++; else failures.push(`📷/🎙 emoji in labels beside line icons: ${bad.join(', ')}`);
 }
 
+// Tarek, 2026-12-12 — «the name Masareef is not clicking with my dad». The app's name is
+// a per-phone setting (state/appName.js): Dad's phone shows a name of his own, typed on the phone.
+{
+  const { getAppName, setAppName, withAppName, applyDocumentName, NAMED_KEYS } = await import('../src/state/appName.js');
+  const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; };
+  const st = mem();
+  eq(getAppName(st), null, 'appName: a fresh phone has no custom name (the default shows)');
+  eq(setAppName('  Captain Finances ', st), 'Captain Finances', 'appName: saving trims the name');
+  eq(getAppName(st), 'Captain Finances', 'appName: the saved name reads back');
+  eq(setAppName('   ', st), null, 'appName: a blank save clears it…');
+  eq(getAppName(st), null, 'appName: …and the default name is back');
+  eq(getAppName({ getItem() { throw new Error('x'); } }), null, 'appName: a storage that throws falls back to the default');
+  const name = 'Captain Finances';
+  const en = withAppName(EN_LOCALE.S, name);
+  eq(en.appName, name, 'appName: English header name');
+  eq(en.setupTitle, 'Set up Captain Finances', 'appName: English setup title');
+  eq(en.coachTitle, 'Put Captain Finances on your home screen', 'appName: English install coach title');
+  ok(NAMED_KEYS.every((k) => !String(en[k]).includes('Masareef')), 'appName: no screen that names the app says «Masareef» on Dad\'s phone');
+  eq(en.tabBook, EN_LOCALE.S.tabBook, 'appName: every other string is untouched');
+  const ar = withAppName(AR_LOCALE.S, name);
+  eq(ar.appName, name, 'appName: Arabic header name too');
+  eq(ar.inboxOldTitle(2), AR_LOCALE.S.inboxOldTitle(2), 'appName: «مصاريف» the ordinary word (expenses) is NOT rewritten');
+  ok(withAppName(EN_LOCALE.S, null) === EN_LOCALE.S, 'appName: no custom name = the locale exactly as shipped');
+  const meta = { v: 'مصاريف', setAttribute(_, x) { this.v = x; } };
+  const doc = { title: 'مصاريف', querySelector: (q) => (q === 'meta[name="apple-mobile-web-app-title"]' ? meta : null) };
+  applyDocumentName(name, doc);
+  ok(doc.title === name && meta.v === name, 'appName: the tab title and the name iOS offers at «Add to Home Screen» follow it');
+  const src = await readFile(new URL('../src/i18n/strings.js', import.meta.url), 'utf8');
+  ok(/S = withAppName\(L\.S, getAppName\(\)\)/.test(src), 'appName: the locale is resolved WITH the phone\'s name, so every screen follows it');
+  const sheet = await readFile(new URL('../src/views/SettingsSheet.jsx', import.meta.url), 'utf8');
+  ok(/<AppNameRow \/>/.test(sheet), 'appName: Settings has the «App name» field');
+  const main = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  ok(/applyDocumentName\(S\.appName\)/.test(main), 'appName: boot applies the name to the page');
+  ok(/const english = getLang\(\) === 'en';/.test(main), 'English only: the load-failure screen drops its Arabic line when English is chosen');
+}
+
 const report = failures.length
   ? `❌ ${failures.length} / ${pass + failures.length} i18n checks failed:\n  - ${failures.join('\n  - ')}`
   : `✅ all ${pass} i18n checks passed`;

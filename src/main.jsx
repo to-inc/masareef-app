@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles.css';
 import { NIGHT, C, RADIUS, themeChoice } from './theme.js';
-import { loadLocale } from './i18n/strings.js';
+import { loadLocale, S } from './i18n/strings.js';
+import { applyDocumentName } from './state/appName.js';
+import { getLang } from './state/lang.js';
 import { keepStorage } from './state/storageKeep.js';
 
 // Ask iOS to keep what is only on the phone (state/storageKeep.js). Never awaited.
@@ -27,7 +29,7 @@ if (themeChoice() === 'auto' && window.matchMedia) {
 // The language first, then the app: every screen reads `S` as it loads (i18n/strings.js).
 // If either download fails (a first open on a weak line, before the service worker holds them),
 // say so in both languages — no strings are loaded yet — instead of a blank screen (audit 2026-10-20).
-loadLocale().then(() => import('./App.jsx')).then(({ default: App }) => {
+loadLocale().then(() => { applyDocumentName(S.appName); return import('./App.jsx'); }).then(({ default: App }) => {
   createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       <ErrorBoundary>
@@ -36,11 +38,13 @@ loadLocale().then(() => import('./App.jsx')).then(({ default: App }) => {
     </React.StrictMode>,
   );
 }).catch(() => {
+  // English chosen = English only (Tarek, 2026-12-12); the language is known without any strings.
+  const english = getLang() === 'en';
   createRoot(document.getElementById('root')).render(
     <div style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center', color: C.ink, fontFamily: 'system-ui, sans-serif' }}>
-      <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6 }}>The app could not load. Check the connection.<br /><span dir="rtl">التطبيق ما فتحش. اتأكد من النت.</span></p>
+      <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6 }}>The app could not load. Check the connection.{!english && <><br /><span dir="rtl">التطبيق ما فتحش. اتأكد من النت.</span></>}</p>
       <button onClick={() => window.location.reload()} style={{ minHeight: 56, padding: '0 28px', borderRadius: RADIUS.capsule, border: 'none', background: C.harbor, color: C.onDark, fontSize: 17, fontWeight: 700 }}>
-        Try again · <span dir="rtl">جرّب تاني</span>
+        Try again{!english && <> · <span dir="rtl">جرّب تاني</span></>}
       </button>
     </div>,
   );

@@ -10,6 +10,7 @@
  * one whose storage was cleared — speaks Arabic. CLAUDE.md #6.
  */
 import { getLang } from '../state/lang.js';
+import { getAppName, withAppName } from '../state/appName.js';
 import { PRELOADED } from '#locale-preload';
 import { HOME_CURRENCY } from '../state/travel.js';
 
@@ -58,7 +59,7 @@ export let CAPTAIN_INITIALS = null;
 export let SWITCH_TO = null;
 
 function useLocale(L) {
-  LOCALE = L; S = L.S; monthName = L.monthName; monthByTab = L.monthByTab;
+  LOCALE = L; S = withAppName(L.S, getAppName()); monthName = L.monthName; monthByTab = L.monthByTab;
   categoryLabel = L.categoryLabel; WEEK_DAYS = L.WEEK_DAYS; MONTH_LABELS = L.MONTH_LABELS;
   CAPTAIN_INITIALS = L.CAPTAIN_INITIALS; SWITCH_TO = L.switchTo;
   return L;

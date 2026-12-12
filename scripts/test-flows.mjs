@@ -537,7 +537,8 @@ try {
     await page.route(/strings\.en\.js/, (r) => r.abort());
     await page.goto(url); await page.waitForTimeout(2500);
     const text = await page.evaluate(() => document.body.innerText);
-    ok(/Try again/.test(text) && /جرّب تاني/.test(text), `F6 when the language file cannot load, a two-language «Try again» shows — «${text.slice(0, 60).replace(/\n/g, ' ')}»`);
+    // Re-cut 2026-12-12 (Tarek: Dad wants English only): an English install's failure screen is English only.
+    ok(/Try again/.test(text) && !/جرّب تاني/.test(text), `F6 when the language file cannot load, «Try again» shows — in English only on an English install — «${text.slice(0, 60).replace(/\n/g, ' ')}»`);
     await ctx.close();
   }
 } finally {

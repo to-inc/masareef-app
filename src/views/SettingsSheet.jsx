@@ -12,6 +12,7 @@ import { prepareScreenshot } from '../lib/receipt-image.js';
 import { newClientId } from '../lib/dates.js';
 import { gatherFacts, judge } from '../state/selfCheck.js';
 import { setupCode } from '../state/secret.js';
+import { getAppName, setAppName, APP_NAME_MAX } from '../state/appName.js';
 
 /**
  * S1 — THE SETTINGS SHEET BEHIND THE COG (Owner field ruling 2026-08-27).
@@ -345,6 +346,10 @@ export default function SettingsSheet({ displayCurrency, onFlipCurrency, onClose
               <LangToggle subtle />
             </div>
 
+            {/* The name this phone shows (Dad's has its own). Saving
+                reloads, like the language switch — the name is resolved with the locale. */}
+            <AppNameRow />
+
             {/* The display currency — N1b's control, mount moved, law intact:
                 flips the lead unit in place, persisted per install. */}
             <div
@@ -560,5 +565,28 @@ function SelfCheck() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Settings → «App name»: one field and Save. Blank + Save goes back to the default. */
+export function AppNameRow() {
+  const [name, setName] = useState(() => getAppName() || '');
+  const save = () => { setAppName(name); window.location.reload(); };
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save(); }}
+      style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: SPACE.gap }}>
+      <label htmlFor="app-name" style={{ fontSize: TYPE.row, color: C.ink }}>{S.settingsAppName}</label>
+      <div style={{ display: 'flex', gap: SPACE.gap }}>
+        <input id="app-name" value={name} maxLength={APP_NAME_MAX} placeholder={S.appName}
+          autoComplete="off" autoCapitalize="words" onChange={(e) => setName(e.target.value)}
+          style={{ flex: 1, minWidth: 0, minHeight: TAP, boxSizing: 'border-box', padding: '0 14px', borderRadius: RADIUS.row,
+            border: `1.5px solid ${FIELD_EDGE}`, background: C.card, color: C.ink, fontSize: TYPE.body, outline: 'none' }} />
+        <button type="submit"
+          style={{ minHeight: TAP, padding: '0 18px', borderRadius: RADIUS.capsule, background: 'transparent',
+            border: `1px solid ${C.line}`, color: C.ink, fontSize: TYPE.label, fontWeight: 700 }}>
+          {S.settingsAppNameSave}
+        </button>
+      </div>
+    </form>
   );
 }

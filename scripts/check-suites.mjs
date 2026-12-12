@@ -240,7 +240,9 @@ import { dirname, join } from 'node:path';
 // 7423 on 2026-11-27 («قول رأيك» voice note + the book's own categories): +9 test-voice-note,
 // +65 test-i18n for the eight voice strings, +1 test-names for src/state/voiceNote.js — measured
 // suite by suite against origin/main (4169273, 7348) in a clean worktree.
-const EXPECTED_ASSERTIONS = 7423;
+// 7460 on 2026-12-12: +37, nothing vanished — per-phone app name:
+// +35 i18n (19 appName checks + 8 parity × 2 keys), +1 test-shell (S.29 the field), +1 test-names (state/appName.js).
+const EXPECTED_ASSERTIONS = 7460;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [
