@@ -685,8 +685,8 @@ export default function App() {
 
   // ——— boot
   useEffect(() => {
-    // Direction first: index.html ships the Arabic default, and this only has to
-    // change anything for an install that chose English.
+    // Direction first: index.html ships the English default (2026-12-13), and this only
+    // has to change anything for an install that chose Arabic.
     applyDocumentLang(LOCALE);
     consumeHashCredentials();
     if (!USING_MOCK && !getCreds()) {

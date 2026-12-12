@@ -72,9 +72,11 @@ try {
   }
 
   const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  // Arabic, chosen explicitly: English is the default since 2026-12-13, and the split lives in RTL.
+  await page.addInitScript(() => localStorage.setItem('masareef.lang', 'ar'));
   await page.goto(url, { waitUntil: 'networkidle' });
 
-  // Arabic locale (the app default) → RTL, the split's home. Go to the Book tab.
+  // Arabic locale (chosen above) → RTL, the split's home. Go to the Book tab.
   await page.getByRole('button', { name: /الدفتر|Book/ }).first().click();
   await page.waitForFunction(
     () => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Coffee')),

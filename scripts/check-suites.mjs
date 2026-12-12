@@ -244,7 +244,9 @@ import { dirname, join } from 'node:path';
 // +35 i18n (19 appName checks + 8 parity × 2 keys), +1 test-shell (S.29 the field), +1 test-names (state/appName.js).
 // 7466 on 2026-12-13: +6, nothing vanished — Fable audit fixes: the name field in its own file (+1 names,
 // +1 jsx-comments, +1 A3 radius scan pick it up), +1 i18n (Setup shows it), +2 test-shell (S.30 focus ring, dir=auto; S.31 Setup renders the field).
-const EXPECTED_ASSERTIONS = 7466;
+// 7469 on 2026-12-13: +3, nothing vanished — English is the default: test-i18n re-cut to the new law,
+// +1 a saved Arabic choice stays, +1 the suites' Arabic seam never beats a passed-in storage, +1 index.html ships English.
+const EXPECTED_ASSERTIONS = 7469;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [
@@ -326,7 +328,8 @@ const broken = [];
 const unreadable = [];
 
 for (const suite of SUITES) {
-  const run = spawnSync(process.execPath, [join(here, suite)], { encoding: 'utf8' });
+  // Every suite reads the Arabic locale explicitly (pin-arabic.mjs): English is the default since 2026-12-13.
+  const run = spawnSync(process.execPath, ['--import', join(here, 'pin-arabic.mjs'), join(here, suite)], { encoding: 'utf8' });
   process.stdout.write(run.stdout || '');
   if (run.stderr) process.stderr.write(run.stderr);
 

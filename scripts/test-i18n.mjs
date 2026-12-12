@@ -10,11 +10,10 @@
  * `logUnpriced: 'x'` in the other is a crash, not a typo, and an arity mismatch
  * prints "[object Object]" or drops the number entirely.
  *
- * And the law: ARABIC IS THE DEFAULT (CLAUDE.md #6). This app is for one man in
- * Cairo who reads Arabic; English exists because Tarek runs the same build
- * against his own book. Every path that could quietly make English the default —
+ * And the default: ENGLISH since 2026-12-13 (it was Arabic by CLAUDE.md #6 until
+ * Tarek's father asked for English). Every path a no-choice install can take —
  * unset storage, a cleared install, a garbage value, a storage that throws —
- * is asserted to land on Arabic.
+ * is asserted to land on English, and a saved Arabic choice to stay Arabic.
  */
 import { AR_LOCALE } from '../src/i18n/strings.ar.js';
 import { EN_LOCALE } from '../src/i18n/strings.en.js';
@@ -241,24 +240,34 @@ eq(EN_LOCALE.monthByTab('Jul'), 'July', 'and as July');
 ok(AR_LOCALE.CAPTAIN_INITIALS !== EN_LOCALE.CAPTAIN_INITIALS, 'the initials are written in each language');
 
 /**
- * ——————————————————————— ARABIC IS THE DEFAULT, and it is a law.
- * Every path that could quietly hand an English UI to a man who reads Arabic.
+ * ——————————————————————— ENGLISH IS THE DEFAULT (Tarek, 2026-12-13: «Make it start in
+ * English, please»). It was Arabic, by law, until that day; every path that could hand
+ * a no-choice install anything else is asserted here. A SAVED choice always wins, so a
+ * phone that picked «عربي» keeps Arabic and Tarek's (saved English) does not move.
  */
-eq(getLang(store(null)), 'ar', 'an install that has never chosen speaks Arabic');
-eq(getLang(store(undefined)), 'ar', 'and so does one whose storage was cleared');
-eq(getLang(store('fr')), 'ar', 'a value we do not recognise is Arabic, not a guess');
-eq(getLang(store('')), 'ar', 'an empty value is Arabic');
-eq(getLang({ getItem() { throw new Error('denied'); } }), 'ar',
-  'and storage that throws is Arabic — private mode must not switch his language');
-eq(getLang(store('en')), 'en', 'but an install that DID choose English gets English');
-eq(LANGS.join(','), 'ar,en', 'there are exactly two languages, Arabic first');
+eq(getLang(store(null)), 'en', 'an install that has never chosen speaks English');
+eq(getLang(store(undefined)), 'en', 'and so does one whose storage was cleared');
+eq(getLang(store('fr')), 'en', 'a value we do not recognise is the default, not a guess');
+eq(getLang(store('')), 'en', 'an empty value is the default');
+eq(getLang({ getItem() { throw new Error('denied'); } }), 'en',
+  'and storage that throws is the default — private mode must not switch his language');
+eq(getLang(store('en')), 'en', 'an install that chose English gets English');
+eq(getLang(store('ar')), 'ar', 'an install that chose Arabic KEEPS Arabic — the flip moves only phones that never chose');
+eq(LANGS.join(','), 'ar,en', 'there are exactly two languages');
+ok(globalThis.__MASAREEF_TEST_LANG__ === 'ar' ? getLang(store(null)) === 'en' && getLang(store('en')) === 'en' : true,
+  'the suites\' Arabic seam never overrides a passed-in storage (pin-arabic.mjs)');
+{
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  ok(/<html dir="ltr" lang="en">/.test(html) && /<title>Masareef<\/title>/.test(html) && /apple-mobile-web-app-title" content="Masareef"/.test(html),
+    'index.html ships the default before any script: left-to-right English, named Masareef — no Arabic flash on a fresh phone');
+}
 
 {
   const s = store(null);
-  eq(setLang('en', s), 'en', 'choosing English is honoured');
-  eq(getLang(s), 'en', 'and it persists');
-  eq(setLang('klingon', s), 'ar', 'choosing nonsense falls back to Arabic…');
-  eq(getLang(s), 'ar', '…and persists THAT, rather than leaving the old value');
+  eq(setLang('ar', s), 'ar', 'choosing Arabic is honoured');
+  eq(getLang(s), 'ar', 'and it persists');
+  eq(setLang('klingon', s), 'en', 'choosing nonsense falls back to the default…');
+  eq(getLang(s), 'en', '…and persists THAT, rather than leaving the old value');
 }
 eq(otherLang('ar'), 'en', 'the toggle offers English from Arabic');
 eq(otherLang('en'), 'ar', 'and Arabic from English');

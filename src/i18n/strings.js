@@ -6,8 +6,8 @@
  * English touched no string reference anywhere in the app; switching language
  * reloads (see `state/lang.js` for why that is the right trade here).
  *
- * ARABIC IS THE DEFAULT. An install that has never been told otherwise — and
- * one whose storage was cleared — speaks Arabic. CLAUDE.md #6.
+ * ENGLISH IS THE DEFAULT (2026-12-13, state/lang.js). An install that has never
+ * been told otherwise — and one whose storage was cleared — speaks English.
  */
 import { getLang } from '../state/lang.js';
 import { getAppName, withAppName } from '../state/appName.js';

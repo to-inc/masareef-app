@@ -570,6 +570,22 @@ try {
       `F13 a named phone wears its name in the tab, in the name iOS offers at «Add to Home Screen», and in Settings — ${JSON.stringify(got)}`);
     await ctx.close();
   }
+  // ═══ F15 — a fresh phone starts in English (Tarek 2026-12-13); «عربي» still switches and is remembered.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    await page.goto(url); await page.waitForTimeout(2500);
+    const fresh = await page.evaluate(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang,
+      nav: [...document.querySelectorAll('nav button')].map((b) => b.getAttribute('aria-label')).join('|'), saved: localStorage.getItem('masareef.lang') }));
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Settings')?.click());
+    await page.waitForTimeout(900);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'عربي')?.click());
+    await page.waitForTimeout(2500);
+    const after = await page.evaluate(() => ({ dir: document.documentElement.dir, saved: localStorage.getItem('masareef.lang') }));
+    ok(fresh.dir === 'ltr' && fresh.lang === 'en' && /To review/.test(fresh.nav) && fresh.saved === null && after.dir === 'rtl' && after.saved === 'ar',
+      `F15 a phone with no saved choice opens in English (nothing written for it), and «عربي» switches to Arabic and remembers it — ${JSON.stringify({ fresh, after })}`);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   await server.close();
