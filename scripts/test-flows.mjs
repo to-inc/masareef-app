@@ -586,6 +586,24 @@ try {
       `F15 a phone with no saved choice opens in English (nothing written for it), and «عربي» switches to Arabic and remembers it — ${JSON.stringify({ fresh, after })}`);
     await ctx.close();
   }
+  // ═══ F14 — «Needs you» on Dad's Book (2026-12-13): recent and older counts, each one tap from fixing.
+  {
+    const { ctx, page } = await openApp({ lang: 'en' });
+    const toBook = () => page.evaluate(() => document.querySelector('nav button[aria-label="Book"]')?.click());
+    await toBook(); await page.waitForTimeout(1200);
+    const card = await page.evaluate(() => document.querySelector('[data-needs-you]')?.innerText || '');
+    await page.evaluate(() => document.querySelector('[data-needs-you-row="file"]')?.click());
+    await page.waitForTimeout(900);
+    const onInbox = await page.evaluate(() => document.querySelector('nav button[aria-current="page"]')?.getAttribute('aria-label') === 'To review');
+    await toBook(); await page.waitForTimeout(900);
+    await page.evaluate(() => document.querySelector('[data-needs-you-row="older"]')?.click());
+    await page.waitForTimeout(900);
+    const olderOpen = await page.evaluate(() => [...document.querySelectorAll('button[aria-expanded]')].some((b) => /Older expenses/.test(b.innerText) && b.getAttribute('aria-expanded') === 'true'));
+    ok(/Needs you/.test(card) && /\d+ expense(s need| needs) a category/.test(card) && /\d+ older expense/.test(card) && onInbox && olderOpen,
+      `F14 Dad's Book says «Needs you» with recent and older counts; the first lands on To review, the second opens «Older expenses» — «${card.replace(/\n/g, ' · ')}» · inbox=${onInbox} · olderOpen=${olderOpen}`);
+    await ctx.close();
+  }
+
 } finally {
   await browser.close();
   await server.close();

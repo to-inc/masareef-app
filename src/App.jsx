@@ -28,6 +28,7 @@ const UNDO_MS = 6000;
 applyDisplay(getDisplay());
 import { entryReady } from './state/entryDock.js';
 import { openingTab, cairoHourOf } from './state/opening.js';
+import { needsYouSignals } from './state/needsYou.js';
 import { remember } from './state/repeats.js';
 import { setBadge } from './state/badge.js';
 import { applyDisplay, getDisplay } from './state/settings.js';
@@ -683,6 +684,17 @@ export default function App() {
    */
   useEffect(() => { setBadge(pendingCount); }, [pendingCount]);
 
+  /**
+   * «NEEDS YOU» on top of the Book (state/needsYou.js) — Dad's kind of book only: one
+   * read in pounds, no home currency. Tarek's euro book is left exactly as it was;
+   * turning it on for him is dropping this condition, on his say-so.
+   */
+  const homeBook = !(data && data.month && data.month.homeAgg && data.month.homeAgg.currency && data.month.homeAgg.currency !== 'EGP');
+  const needsYou = homeBook ? needsYouSignals({ pending: data?.pending, settled, photos: photoJobs }) : [];
+  // «N older expenses» lands on To review with the older group already open — one tap, not two.
+  const [openOlder, setOpenOlder] = useState(false);
+  useEffect(() => { if (tab !== 'inbox') setOpenOlder(false); }, [tab]);
+
   // ——— boot
   useEffect(() => {
     // Direction first: index.html ships the English default (2026-12-13), and this only
@@ -712,8 +724,8 @@ export default function App() {
        */
       const hour = cairoHourOf(snap.data && snap.data.serverTime);
       const hasDay = !!(snap.data && snap.data.today && (snap.data.today.entries || []).length);
-      const euroBook = !!(snap.data && snap.data.month && snap.data.month.homeAgg && snap.data.month.homeAgg.currency && snap.data.month.homeAgg.currency !== 'EGP');
-      setTab(openingTab(hour, hasDay, euroBook ? (snap.data.pending || []).length : undefined));
+      // Every book's count now (2026-12-13): Dad's too — with nothing waiting he opens on the Book.
+      setTab(openingTab(hour, hasDay, (snap.data.pending || []).length));
     }
     setBooted(true);
     setStaleQueue(partition().stale); setPhoneRows(onPhone());
@@ -1223,6 +1235,7 @@ export default function App() {
                     onOpenPhoto={(job) => pushDetail(() => { captureFrom.current = 'inbox'; setOpenJobId(job.id); setTab('entry'); setEntryMode('receipt'); })}
                     onConfirm={confirmPending} onConfirmMany={confirmMany}
                     onEdited={refresh}
+                    initialStaleOpen={openOlder}
                   />
                 )}
                 {tab === 'entry' && entryMode === 'dictate' && (
@@ -1319,6 +1332,8 @@ export default function App() {
                     onRowRemoved={refresh}
                     onGoToInbox={() => setTab('inbox')}
                     photoJobs={photoJobs} onOpenPhotos={() => { setPhotosOpen(true); setTab('inbox'); }}
+                    needsYou={needsYou}
+                    onOpenOlder={() => { setOpenOlder(true); setTab('inbox'); }}
                     onBusyChange={(fn) => { recentLoader.current = fn; }}
                   />
                 )}

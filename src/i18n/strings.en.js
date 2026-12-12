@@ -35,6 +35,11 @@ export const EN = {
   inboxOldTitle: (n) => (n ? `Older expenses (${n})` : 'Older expenses'),
   inboxOldBody: 'From previous months — still without a category.',
   inboxOldHide: 'Close',
+  // «Needs you» — one card on top of the Book (state/needsYou.js).
+  needsYouTitle: 'Needs you',
+  needsYouFile: (n) => (n === 1 ? '1 expense needs a category' : `${n} expenses need a category`),
+  needsYouPhotos: (n) => (n === 1 ? '1 photo to check' : `${n} photos to check`),
+  needsYouOlder: (n) => (n === 1 ? '1 older expense needs a category' : `${n} older expenses need a category`),
   more: 'More categories…',
   // Shelf headings of the full category list (components/CategoryShelves.jsx).
   shelf: (k) => ({ top: 'Most used', more: 'More', food: 'Food', home: 'Home & bills', around: 'Getting around', self: 'Health & self', free: 'Free time & clubs', giving: 'Giving', work: 'Work', pay: 'Payments & taxes', other: 'Other' })[k] || 'Other',

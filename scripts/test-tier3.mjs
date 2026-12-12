@@ -438,6 +438,25 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
     'the ungated read is gone — it is what shipped able to write euros as pounds');
 }
 
+// ——— «Needs you» (2026-12-13): one card on top of the Book for Dad; his count now opens the app too.
+{
+  const { needsYouSignals, photoNeedsHim } = await import('../src/state/needsYou.js');
+  const row = (d, tab, stale) => ({ tab, rowHint: d, match: { date: `${d}/7/2026`, description: `Shop ${d}`, method: 'Visa', category: '❓', amount: d, currency: 'EGP' }, guess: null, stale });
+  const pending = [row(1, 'Jul', false), row(2, 'Jul', false), row(3, 'Mar', true)];
+  eq(JSON.stringify(needsYouSignals({})), '[]', 'needs-you: nothing waiting → no signals, so no card');
+  eq(JSON.stringify(needsYouSignals({ pending })), JSON.stringify([{ key: 'file', count: 2 }, { key: 'older', count: 1 }]), 'needs-you: every unfiled row counts — recent ones (the badge\'s number) and March\'s older one, each in the Inbox\'s own split');
+  const { cardKey } = await import('../src/state/inboxOutcomes.js');
+  eq(needsYouSignals({ pending, settled: { [cardKey(pending[0])]: { status: 'done' } } })[0].count, 1, 'needs-you: a row he just filed stops counting at once');
+  eq(JSON.stringify(needsYouSignals({ pending: [pending[2]] })), JSON.stringify([{ key: 'older', count: 1 }]), 'needs-you: only older rows waiting → only the «older» line, no «0 expenses»');
+  const photos = [{ id: 'a', stage: 'ready' }, { id: 'b', stage: 'dismissed' }, { id: 'c', stage: 'reading' }, { id: 'd', stage: 'failed' }];
+  eq(JSON.stringify(needsYouSignals({ photos })), JSON.stringify([{ key: 'photos', count: 2 }]), 'needs-you: photos ready to check or unreadable count; one being read or put away does not');
+  eq(needsYouSignals({ pending, photos }).map((x) => x.key).join(','), 'file,older,photos', 'needs-you: recent filing first, older second, photos last');
+  ok(!photoNeedsHim(null) && photoNeedsHim({ stage: 'notReceipt' }), 'needs-you: «not a receipt» needs him; a missing job does not');
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/setTab\(openingTab\(hour, hasDay, \(snap\.data\.pending \|\| \[\]\)\.length\)\);/.test(app), 'needs-you: every book passes its waiting count to the opening rule (Dad\'s was missing)');
+  ok(/const needsYou = homeBook \? needsYouSignals\(/.test(app) && /needsYou=\{needsYou\}/.test(app), 'needs-you: only a pounds book (Dad\'s) gets the card — Tarek\'s euro Book is unchanged');
+}
+
 const report = failures.length
   ? `❌ ${failures.length} / ${pass + failures.length} tier-3 checks failed:\n  - ${failures.join('\n  - ')}`
   : `✅ all ${pass} tier-3 checks passed`;

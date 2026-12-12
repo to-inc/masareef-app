@@ -246,7 +246,12 @@ import { dirname, join } from 'node:path';
 // +1 jsx-comments, +1 A3 radius scan pick it up), +1 i18n (Setup shows it), +2 test-shell (S.30 focus ring, dir=auto; S.31 Setup renders the field).
 // 7471 on 2026-12-13: +5, nothing vanished — English is the default: test-i18n re-cut to the new law,
 // +1 a saved Arabic choice stays, +1 the suites' Arabic seam never beats a passed-in storage, +1 index.html ships English, +2 Fable audit (seam compiled out; rtl set before first paint).
-const EXPECTED_ASSERTIONS = 7471;
+// 7506 on 2026-12-13: +40, nothing vanished — «Needs you» card + Dad's opening count + whole-year ❓:
+// +26 i18n (3 keys), +8 tier-3, +2 test-shell (S.32/S.33), +2 names, +1 jsx-comments, +1 A3 (two new files).
+// 7516 on 2026-12-13: +10, nothing vanished — Fable audit of «Needs you»: recent and older counts
+// split like the Inbox (+9 i18n for needsYouOlder, +1 tier-3 «only older rows → only the older line»).
+// 7521 on 2026-12-13: the English default (7471) and «Needs you» (+50) together.
+const EXPECTED_ASSERTIONS = 7521;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

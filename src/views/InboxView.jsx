@@ -19,6 +19,7 @@ import { removeEntry } from '../api/index.js';
 import EditSheet from './EditSheet.jsx';
 import { jobLabel } from './ReceiptView.jsx';
 import { effectiveStage, jobMerchant } from '../state/receiptStages.js';
+import { photoNeedsHim } from '../state/needsYou.js';
 import { thumbUrl, revokeThumb } from '../lib/jobThumb.js';
 import PhotoActions from '../components/PhotoActions.jsx';
 import { cairoClock } from '../lib/dates.js';
@@ -686,8 +687,8 @@ export function PhotosShortcut({ jobs = [], onOpen, active = false }) {
 }
 
 /** Photos that need him: read and waiting to be checked, or not readable. */
-export const photosNeedHim = (jobs = []) => jobs.some((j) => j && j.stage !== 'dismissed'
-  && ['ready', 'failed', 'notReceipt'].includes(effectiveStage(j)));
+// One predicate, shared with the Book's «Needs you» card (state/needsYou.js).
+export const photosNeedHim = (jobs = []) => jobs.some(photoNeedsHim);
 
 export function PhotosBar({ jobs = [], onOpen = null, initialOpen = false, open: shellOpen, onToggle }) {
   const [ownOpen, setOwnOpen] = useState(initialOpen);

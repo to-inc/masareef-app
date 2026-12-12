@@ -45,7 +45,9 @@ export const RECAP_HOUR = 19;
  * `waiting` (usage audit 2026-10-20, approved: «proceed with all»): on his book the
  * diary showed To review opened 8 times in two days and left within a second —
  * checking a count the tab already shows. With NOTHING waiting he opens on the Book.
- * Absent (Dad's book, or not yet known) → the rule above, unchanged.
+ * Absent (not yet known) → the rule above, unchanged. Dad's book passes it too since
+ * 2026-12-13 (it used to be Tarek's only): nothing waiting → the Book, where the
+ * «Needs you» card would say so if anything did.
  */
 export function openingTab(hour, hasDay, waiting) {
   if (waiting === 0) return 'book';

@@ -556,6 +556,20 @@ export function mockSummary() {
         guess: 'Groceries',
         stale: true,
       },
+      // MOCK PARITY (server 20261213-2376): on a book with no home currency — this mock's
+      // default — a ❓ row from an EARLIER month of the year is listed too, always stale.
+      // ❓ only: older empty-category rows stay out, as on the server. None in Jan/Feb,
+      // and none when the mock plays a euro book (MOCK_HOMEAGG_CURRENCY), as that server sends none.
+      ...(today.m >= 3 && MOCK_HOMEAGG_CURRENCY === false ? [{
+        tab: MONTH_ABBR[today.m - 3],
+        rowHint: 9,
+        match: {
+          date: `5/${today.m - 2}/${today.y}`, description: 'Bank transfer', method: 'Visa',
+          category: '❓', amount: 1500, currency: 'EGP',
+        },
+        guess: null,
+        stale: true,
+      }] : []),
     ],
   };
 }

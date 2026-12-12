@@ -71,6 +71,13 @@ try {
   ok(row.includes(AR.settingsAppName) && row.includes(AR.settingsAppNameSave) && /<input[^>]*id="app-name"[^>]*maxLength="40"|<input[^>]*maxLength="40"[^>]*id="app-name"/i.test(row)
     && row.includes(`placeholder="${AR.appName}"`) && /type="submit"/.test(row),
     'S.29 Settings offers «App name»: a labelled field (default name as its hint, 40 max) and Save');
+  // ——— «Needs you» on the Book (2026-12-13)
+  const { default: NeedsYouCard } = await vite.ssrLoadModule('/src/components/NeedsYouCard.jsx');
+  const ny = renderToStaticMarkup(createElement(NeedsYouCard, { signals: [{ key: 'file', count: 3 }, { key: 'older', count: 6 }, { key: 'photos', count: 1 }] }));
+  ok(ny.includes(AR.needsYouTitle) && ny.includes(AR.needsYouFile(3)) && ny.includes(AR.needsYouOlder(6)) && ny.includes(AR.needsYouPhotos(1))
+    && (ny.match(/<button[^>]*min-height:48px/g) || []).length === 3,
+    'S.32 «Needs you» names each thing waiting, each a whole-row 48px button');
+  ok(renderToStaticMarkup(createElement(NeedsYouCard, { signals: [] })) === '', 'S.33 nothing waiting → no card at all (no «all clear» chatter)');
 } finally { await vite.close(); }
 // ——— E-017: full screen on iPhone, and a version he can read
 ok(/root\.style\.background = el\.style\.background;/.test(app) && /root\.style\.backgroundColor = el\.dataset\.edge;/.test(app)

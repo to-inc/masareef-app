@@ -20,6 +20,7 @@ import { OutcomeNote, CategoryActions } from '../components/CategoryPicker.jsx';
 import { cardKey, needsHim } from '../state/inboxOutcomes.js';
 import { monthStrip, monthsFor, filterEntries, undatedIn, sortForDisplay, parseSheetDate, weekWindow, lastWeekWindow, recentDays, dayKey } from '../state/recent.js';
 import { bookPeriods, rowsSource, travelOf, egpTotalOf, needsCategory } from '../state/book.js';
+import NeedsYouCard from '../components/NeedsYouCard.jsx';
 import { getSheetUrl } from '../state/secret.js';
 import { lensOpen as loadLensOpen, setLensOpen } from '../state/lens.js';
 import { supportsAction, loadBuild } from '../state/capabilities.js';
@@ -194,7 +195,7 @@ export function PriorityIcon({ k }) {
 export default function BookView({
   data, settled = {}, onEdit, onGoToInbox, onBusyChange, onRowRemoved = null,
   // Photos being read, and the way to them (usage audit 2026-10-20): the Book says so itself.
-  photoJobs = [], onOpenPhotos = null,
+  photoJobs = [], onOpenPhotos = null, needsYou = [], onOpenOlder = null,
   unsettledBatch = 0, onOpenBatch, phoneRows = [],
   /**
    * N7 — the filter's seed, for the same reason PeriodBlock takes
@@ -664,6 +665,9 @@ export default function BookView({
       <LogCard prevLog={data.month && data.month.prevLog} todayCairo={today}
         prevForeign={data.month && data.month.prevForeign} prevHomeAgg={data.month && data.month.prevHomeAgg}
         displayCurrency={displayCurrency} />
+
+      {/* «Needs you» (2026-12-13): what waits on him, one tap from fixing it. Empty → nothing. */}
+      <NeedsYouCard signals={needsYou} onFile={onGoToInbox} onOlder={onOpenOlder || onGoToInbox} onPhotos={onOpenPhotos} />
 
       {/* READING, SAID ON THE BOOK (usage audit 2026-10-20: To review was opened and left
           within a second, to check on a photo). While one is read, a quiet line here does it. */}
