@@ -120,7 +120,7 @@ import { dirname, join } from 'node:path';
  * the built bundle — and the token WAS in the bundle, sitting in a locale
  * object nobody read. PRESENCE IS NOT USE. So every assertion in that file
  * renders a component and reads the output, in BOTH languages, because the
- * defect was seen in English and a server-side render defaults to Arabic.
+ * defect was seen in English and the suites render Arabic (pin-arabic.mjs).
  *
  * It also carries a dead-key scan, which is what would have caught this on day
  * one. That scan exempts keys reached dynamically (S[`period${Key}`]) and
@@ -244,9 +244,9 @@ import { dirname, join } from 'node:path';
 // +35 i18n (19 appName checks + 8 parity × 2 keys), +1 test-shell (S.29 the field), +1 test-names (state/appName.js).
 // 7466 on 2026-12-13: +6, nothing vanished — Fable audit fixes: the name field in its own file (+1 names,
 // +1 jsx-comments, +1 A3 radius scan pick it up), +1 i18n (Setup shows it), +2 test-shell (S.30 focus ring, dir=auto; S.31 Setup renders the field).
-// 7469 on 2026-12-13: +3, nothing vanished — English is the default: test-i18n re-cut to the new law,
-// +1 a saved Arabic choice stays, +1 the suites' Arabic seam never beats a passed-in storage, +1 index.html ships English.
-const EXPECTED_ASSERTIONS = 7469;
+// 7471 on 2026-12-13: +5, nothing vanished — English is the default: test-i18n re-cut to the new law,
+// +1 a saved Arabic choice stays, +1 the suites' Arabic seam never beats a passed-in storage, +1 index.html ships English, +2 Fable audit (seam compiled out; rtl set before first paint).
+const EXPECTED_ASSERTIONS = 7471;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

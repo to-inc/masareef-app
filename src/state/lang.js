@@ -37,7 +37,9 @@ export function getLang(storage) {
   if (LANGS.indexOf(v) !== -1) return v;
   // The suites' seam (scripts/pin-arabic.mjs): with NO saved choice they read the Arabic
   // screens on purpose. Never set in the app; ignored when a storage is passed in.
-  if (!storage && typeof globalThis !== 'undefined' && LANGS.indexOf(globalThis.__MASAREEF_TEST_LANG__) !== -1) return globalThis.__MASAREEF_TEST_LANG__;
+  // `import.meta.env.PROD` is true only in a Vite build, so the shipped bundle drops this line.
+  if (!import.meta.env?.PROD && !storage && typeof globalThis !== 'undefined'
+    && LANGS.indexOf(globalThis.__MASAREEF_TEST_LANG__) !== -1) return globalThis.__MASAREEF_TEST_LANG__;
   return DEFAULT_LANG;
 }
 

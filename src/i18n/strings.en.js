@@ -1,9 +1,8 @@
 /**
  * English UI strings — the SAME key set as `strings.ar.js`, for Tarek's install.
  *
- * NOT the default. Arabic is (CLAUDE.md #6): this app is for one man in Cairo who
- * reads Arabic, and English exists because Tarek runs the same build against his
- * own book. `strings.js` picks between them; `scripts/test-i18n.mjs` compares the
+ * THE DEFAULT since 2026-12-13 (state/lang.js): Tarek's father asked for English;
+ * Arabic stays one tap away and is remembered. `strings.js` picks between them; `scripts/test-i18n.mjs` compares the
  * two key sets and their arities, because a key that exists in one file and not
  * the other renders `undefined` at whoever is reading.
  *

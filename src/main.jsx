@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import './styles.css';
 import { NIGHT, C, RADIUS, themeChoice } from './theme.js';
-import { loadLocale, S } from './i18n/strings.js';
+import { loadLocale, S, DIR } from './i18n/strings.js';
 import { applyDocumentName } from './state/appName.js';
-import { getLang } from './state/lang.js';
+import { getLang, applyDocumentLang } from './state/lang.js';
 import { keepStorage } from './state/storageKeep.js';
 
 // Ask iOS to keep what is only on the phone (state/storageKeep.js). Never awaited.
@@ -18,6 +18,9 @@ keepStorage();
  * reloads into the other palette (the language switch's pattern).
  */
 document.documentElement.dataset.night = String(NIGHT);
+// The direction before anything renders: index.html ships English (ltr), so a phone that
+// chose Arabic is turned rtl here, not one frame later in App's boot effect (Fable audit 2026-12-13).
+applyDocumentLang({ dir: DIR, lang: getLang() });
 document.querySelector('meta[name="theme-color"]')?.setAttribute('content', C.shell);
 document.body.style.background = C.shell;
 if (themeChoice() === 'auto' && window.matchMedia) {

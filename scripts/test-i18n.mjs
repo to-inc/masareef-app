@@ -263,6 +263,13 @@ ok(globalThis.__MASAREEF_TEST_LANG__ === 'ar' ? getLang(store(null)) === 'en' &&
 }
 
 {
+  const langSrc = await readFile(new URL('../src/state/lang.js', import.meta.url), 'utf8');
+  ok(/if \(!import\.meta\.env\?\.PROD && !storage/.test(langSrc), 'the suites\' Arabic seam is compiled out of the shipped app (Vite sets PROD; verified absent from the bundle 2026-12-13)');
+  const mainSrc = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
+  ok(mainSrc.indexOf('applyDocumentLang({ dir: DIR, lang: getLang() })') !== -1 && mainSrc.indexOf('applyDocumentLang({ dir: DIR') < mainSrc.indexOf('loadLocale()'),
+    'a phone that chose Arabic is turned right-to-left before anything renders — no mirrored first frame');
+}
+{
   const s = store(null);
   eq(setLang('ar', s), 'ar', 'choosing Arabic is honoured');
   eq(getLang(s), 'ar', 'and it persists');

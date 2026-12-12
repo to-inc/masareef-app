@@ -25,11 +25,14 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon-180.png', 'icons/icon-*.png', 'icons/maskable-*.png'],
       manifest: {
-        name: 'مصاريف',
-        short_name: 'مصاريف',
-        description: 'مصاريف البيت — يتسجل في الشيت على طول',
-        lang: 'ar',
-        dir: 'rtl',
+        // English, like the app's default since 2026-12-13. An icon already on a home
+        // screen keeps the name it was given; a phone's own name (Settings → App name)
+        // is what iOS offers at Add to Home Screen (state/appName.js).
+        name: 'Masareef',
+        short_name: 'Masareef',
+        description: 'Household expenses, written straight into the sheet',
+        lang: 'en',
+        dir: 'ltr',
         start_url: base,
         scope: base,
         display: 'standalone',
