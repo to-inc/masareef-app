@@ -195,7 +195,7 @@ export function PriorityIcon({ k }) {
 export default function BookView({
   data, settled = {}, onEdit, onGoToInbox, onBusyChange, onRowRemoved = null,
   // Photos being read, and the way to them (usage audit 2026-10-20): the Book says so itself.
-  photoJobs = [], onOpenPhotos = null, needsYou = [], onOpenOlder = null,
+  photoJobs = [], onOpenPhotos = null, needsYou = [], onOpenOlder = null, onHideNeedsYou = null,
   unsettledBatch = 0, onOpenBatch, phoneRows = [],
   /**
    * N7 — the filter's seed, for the same reason PeriodBlock takes
@@ -667,7 +667,7 @@ export default function BookView({
         displayCurrency={displayCurrency} />
 
       {/* «Needs you» (2026-12-13): what waits on him, one tap from fixing it. Empty → nothing. */}
-      <NeedsYouCard signals={needsYou} onFile={onGoToInbox} onOlder={onOpenOlder || onGoToInbox} onPhotos={onOpenPhotos} />
+      <NeedsYouCard signals={needsYou} onFile={onGoToInbox} onOlder={onOpenOlder || onGoToInbox} onPhotos={onOpenPhotos} onHide={onHideNeedsYou} />
 
       {/* READING, SAID ON THE BOOK (usage audit 2026-10-20: To review was opened and left
           within a second, to check on a photo). While one is read, a quiet line here does it. */}

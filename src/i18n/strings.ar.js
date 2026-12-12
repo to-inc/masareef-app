@@ -44,6 +44,9 @@ export const AR = {
   inboxOldHide: 'اقفلها',
   // «محتاجينك» — كارت واحد فوق الدفتر (state/needsYou.js).
   needsYouTitle: 'محتاجينك',
+  needsYouHide: 'اخفيه',
+  needsYouHidden: 'اتخفى لحد ما يجي حاجة جديدة — دوس عشان يرجع',
+  needsYouHideLabel: 'اخفي الكارت ده لحد ما يجي حاجة جديدة',
   needsYouFile: (n) => (n === 1 ? 'مصروف واحد محتاج نوع' : `${n} مصاريف محتاجة نوع`),
   needsYouPhotos: (n) => (n === 1 ? 'صورة واحدة محتاجة مراجعة' : `${n} صور محتاجة مراجعة`),
   needsYouOlder: (n) => (n === 1 ? 'مصروف قديم محتاج نوع' : `${n} مصاريف قديمة محتاجة نوع`),

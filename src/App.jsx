@@ -28,7 +28,7 @@ const UNDO_MS = 6000;
 applyDisplay(getDisplay());
 import { entryReady } from './state/entryDock.js';
 import { openingTab, cairoHourOf } from './state/opening.js';
-import { needsYouSignals } from './state/needsYou.js';
+import { needsYouSignals, readHidden, writeHidden, markFor, cardVisible, lowerMark } from './state/needsYou.js';
 import { remember } from './state/repeats.js';
 import { setBadge } from './state/badge.js';
 import { applyDisplay, getDisplay } from './state/settings.js';
@@ -248,6 +248,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', collect);
   }, [build]);
   const [photoJobs, setPhotoJobs] = useState([]);
+  const [photosLoaded, setPhotosLoaded] = useState(false);   // «Needs you»: a mark is lowered on photos only once they are read
   // «Your receipt is ready» once per job that turns ready while he is elsewhere.
   const readyTold = useRef(null);
   useEffect(() => {
@@ -258,7 +259,7 @@ export default function App() {
     if (fresh.length && !(tab === 'entry' && entryMode === 'receipt')) { showToast(S.photoReady(fresh.length), () => openPhotos()); setPhotosOpen(true); }
   }, [photoJobs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const load = () => receiptQueue.all().then(setPhotoJobs).catch(() => {});
+    const load = () => receiptQueue.all().then((jobs) => { setPhotoJobs(jobs); setPhotosLoaded(true); }).catch(() => {});
     const kick = () => { load(); runner().pump(); };
     const off = onJobsChange(load);
     kick();
@@ -691,6 +692,20 @@ export default function App() {
    */
   const homeBook = !(data && data.month && data.month.homeAgg && data.month.homeAgg.currency && data.month.homeAgg.currency !== 'EGP');
   const needsYou = homeBook ? needsYouSignals({ pending: data?.pending, settled, photos: photoJobs }) : [];
+  // «Hide» (Tarek 2026-12-13): the counts he hid at; the card returns when one rises above them.
+  const [needsYouMark, setNeedsYouMark] = useState(() => readHidden());
+  const needsYouKey = needsYou.map((s) => `${s.key}:${s.count}`).join(',');
+  useEffect(() => {
+    // Only on a real book (the server's pending list is here), never on the empty first render.
+    if (!needsYouMark || !Array.isArray(data?.pending)) return;
+    const next = lowerMark(needsYouMark, needsYou, { photosLoaded });
+    if (next !== needsYouMark) setNeedsYouMark(writeHidden(next));
+  }, [needsYouKey, photosLoaded, Array.isArray(data?.pending)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A mis-tap is one tap from undone: the toast brings the card straight back.
+  const hideNeedsYou = () => {
+    setNeedsYouMark(writeHidden(markFor(needsYou)));
+    showToast(S.needsYouHidden, () => setNeedsYouMark(writeHidden(null)));
+  };
   // «N older expenses» lands on To review with the older group already open — one tap, not two.
   const [openOlder, setOpenOlder] = useState(false);
   useEffect(() => { if (tab !== 'inbox') setOpenOlder(false); }, [tab]);
@@ -1332,7 +1347,8 @@ export default function App() {
                     onRowRemoved={refresh}
                     onGoToInbox={() => setTab('inbox')}
                     photoJobs={photoJobs} onOpenPhotos={() => { setPhotosOpen(true); setTab('inbox'); }}
-                    needsYou={needsYou}
+                    needsYou={cardVisible(needsYou, needsYouMark) ? needsYou : []}
+                    onHideNeedsYou={hideNeedsYou}
                     onOpenOlder={() => { setOpenOlder(true); setTab('inbox'); }}
                     onBusyChange={(fn) => { recentLoader.current = fn; }}
                   />

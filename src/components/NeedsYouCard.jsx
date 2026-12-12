@@ -5,7 +5,7 @@ import { S, DIR } from '../i18n/strings.js';
  * The «Needs you» card (state/needsYou.js says why). One row per signal, each a
  * whole-row button to the place that fixes it. Renders nothing when nothing waits.
  */
-export default function NeedsYouCard({ signals = [], onFile = null, onOlder = null, onPhotos = null }) {
+export default function NeedsYouCard({ signals = [], onFile = null, onOlder = null, onPhotos = null, onHide = null }) {
   if (!signals.length) return null;
   const row = (s) => {
     const text = s.key === 'file' ? S.needsYouFile(s.count) : s.key === 'older' ? S.needsYouOlder(s.count) : S.needsYouPhotos(s.count);
@@ -23,7 +23,17 @@ export default function NeedsYouCard({ signals = [], onFile = null, onOlder = nu
   return (
     <section data-needs-you aria-label={S.needsYouTitle}
       style={{ ...glass('card'), borderRadius: RADIUS.card, padding: '12px 14px 6px', marginBottom: 12 }}>
-      <div style={{ fontFamily: FONT_DISPLAY, fontSize: TYPE.section, fontWeight: 650, color: C.ink }}>{S.needsYouTitle}</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontSize: TYPE.section, fontWeight: 650, color: C.ink }}>{S.needsYouTitle}</div>
+        {/* «Hide» (2026-12-13): quiet, but a full 48px target. It comes back when something new arrives. */}
+        {onHide && (
+          <button data-needs-you-hide onClick={onHide} aria-label={S.needsYouHideLabel}
+            style={{ minHeight: TAP, minWidth: TAP, padding: '0 12px', background: 'transparent', border: 'none',
+              color: C.muted, fontSize: TYPE.label, fontWeight: 600 }}>
+            {S.needsYouHide}
+          </button>
+        )}
+      </div>
       {signals.map(row)}
     </section>
   );

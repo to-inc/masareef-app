@@ -251,7 +251,11 @@ import { dirname, join } from 'node:path';
 // 7516 on 2026-12-13: +10, nothing vanished — Fable audit of «Needs you»: recent and older counts
 // split like the Inbox (+9 i18n for needsYouOlder, +1 tier-3 «only older rows → only the older line»).
 // 7521 on 2026-12-13: the English default (7471) and «Needs you» (+50) together.
-const EXPECTED_ASSERTIONS = 7521;
+// 7551 on 2026-12-13: +30, nothing vanished — «Needs you» can be hidden (Tarek: «yes let him hide it»):
+// +16 i18n (needsYouHide, needsYouHideLabel), +13 tier-3 (mark, return, lowering, storage), +1 test-shell (S.34).
+// 7564 on 2026-12-13: +13, nothing vanished — Fable audit of Hide: ageing is not «new», photos come back,
+// Undo toast (+8 i18n needsYouHidden, +5 tier-3).
+const EXPECTED_ASSERTIONS = 7564;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

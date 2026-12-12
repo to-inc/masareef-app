@@ -78,6 +78,11 @@ try {
     && (ny.match(/<button[^>]*min-height:48px/g) || []).length === 3,
     'S.32 «Needs you» names each thing waiting, each a whole-row 48px button');
   ok(renderToStaticMarkup(createElement(NeedsYouCard, { signals: [] })) === '', 'S.33 nothing waiting → no card at all (no «all clear» chatter)');
+  const nyHide = renderToStaticMarkup(createElement(NeedsYouCard, { signals: [{ key: 'file', count: 1 }], onHide() {} }));
+  const hideBtn = (nyHide.match(/<button[^>]*data-needs-you-hide[^>]*>/) || [''])[0];
+  ok(/aria-label="[^"]+"/.test(hideBtn) && /min-height:48px/.test(hideBtn) && /min-width:48px/.test(hideBtn) && nyHide.includes(AR.needsYouHide)
+    && !renderToStaticMarkup(createElement(NeedsYouCard, { signals: [{ key: 'file', count: 1 }] })).includes('data-needs-you-hide'),
+    'S.34 «Hide» is a labelled 48×48 button on the card — and only when the Book can act on it');
 } finally { await vite.close(); }
 // ——— E-017: full screen on iPhone, and a version he can read
 ok(/root\.style\.background = el\.style\.background;/.test(app) && /root\.style\.backgroundColor = el\.dataset\.edge;/.test(app)

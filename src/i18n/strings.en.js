@@ -37,6 +37,9 @@ export const EN = {
   inboxOldHide: 'Close',
   // «Needs you» — one card on top of the Book (state/needsYou.js).
   needsYouTitle: 'Needs you',
+  needsYouHide: 'Hide',
+  needsYouHidden: 'Hidden until something new comes in — tap to show it again',
+  needsYouHideLabel: 'Hide this card until something new comes in',
   needsYouFile: (n) => (n === 1 ? '1 expense needs a category' : `${n} expenses need a category`),
   needsYouPhotos: (n) => (n === 1 ? '1 photo to check' : `${n} photos to check`),
   needsYouOlder: (n) => (n === 1 ? '1 older expense needs a category' : `${n} older expenses need a category`),

@@ -604,6 +604,33 @@ try {
     await ctx.close();
   }
 
+  // ═══ F16 — Dad hides «Needs you» (Tarek 2026-12-13); it stays hidden, and returns when something is new.
+  {
+    const { ctx, page } = await openApp({ lang: 'en' });
+    const toBook = () => page.evaluate(() => document.querySelector('nav button[aria-label="Book"]')?.click());
+    await toBook(); await page.waitForTimeout(1200);
+    const before = await page.evaluate(() => !!document.querySelector('[data-needs-you]'));
+    await page.evaluate(() => document.querySelector('[data-needs-you-hide]')?.click());
+    await page.waitForTimeout(600);
+    const gone = await page.evaluate(() => !document.querySelector('[data-needs-you]'));
+    // A mis-tap: the toast brings it straight back; then hide it for real.
+    await page.evaluate(() => document.querySelector('[data-toast-tap]')?.click());
+    await page.waitForTimeout(600);
+    const undone = await page.evaluate(() => !!document.querySelector('[data-needs-you]') && localStorage.getItem('masareef.needsYouHidden') === null);
+    await page.evaluate(() => document.querySelector('[data-needs-you-hide]')?.click());
+    await page.waitForTimeout(600);
+    const mark = await page.evaluate(() => JSON.parse(localStorage.getItem('masareef.needsYouHidden') || 'null'));
+    await page.reload(); await page.waitForTimeout(2000); await toBook(); await page.waitForTimeout(1200);
+    const stillGone = await page.evaluate(() => !document.querySelector('[data-needs-you]'));
+    const badge = await page.evaluate(() => document.querySelector('nav button[aria-label="To review"]')?.innerText || '');
+    // Something new: one more row than he hid at (the mark one lower than now).
+    await page.evaluate((m) => localStorage.setItem('masareef.needsYouHidden', JSON.stringify({ ...m, file: Math.max(0, m.file - 1) })), mark);
+    await page.reload(); await page.waitForTimeout(2000); await toBook(); await page.waitForTimeout(1200);
+    const back = await page.evaluate(() => !!document.querySelector('[data-needs-you]'));
+    ok(before && gone && undone && mark && mark.file > 0 && stillGone && /\d/.test(badge) && back,
+      `F16 «Hide» takes the card away (its toast undoes it), keeps it away after a reload (the tab badge stays), and it returns when a count rises above what he hid — ${JSON.stringify({ before, gone, undone, mark, stillGone, badge, back })}`);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   await server.close();

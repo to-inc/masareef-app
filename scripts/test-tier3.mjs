@@ -454,7 +454,40 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
   ok(!photoNeedsHim(null) && photoNeedsHim({ stage: 'notReceipt' }), 'needs-you: «not a receipt» needs him; a missing job does not');
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   ok(/setTab\(openingTab\(hour, hasDay, \(snap\.data\.pending \|\| \[\]\)\.length\)\);/.test(app), 'needs-you: every book passes its waiting count to the opening rule (Dad\'s was missing)');
-  ok(/const needsYou = homeBook \? needsYouSignals\(/.test(app) && /needsYou=\{needsYou\}/.test(app), 'needs-you: only a pounds book (Dad\'s) gets the card — Tarek\'s euro Book is unchanged');
+  ok(/const needsYou = homeBook \? needsYouSignals\(/.test(app) && /needsYou=\{cardVisible\(needsYou, needsYouMark\) \? needsYou : \[\]\}/.test(app), 'needs-you: only a pounds book (Dad\'s) gets the card — Tarek\'s euro Book is unchanged');
+}
+
+// ——— «Needs you» → Hide (Tarek 2026-12-13: «yes let him hide it»; Fable audit the same day)
+{
+  const { cardVisible, markFor, lowerMark, readHidden, writeHidden } = await import('../src/state/needsYou.js');
+  const sig = (file, older, photos) => [['file', file], ['older', older], ['photos', photos]].filter(([, n]) => n > 0).map(([key, count]) => ({ key, count }));
+  const mark = markFor(sig(2, 40, 1));
+  eq(JSON.stringify(mark), '{"file":2,"rows":42,"photos":1}', 'hide: the mark is what the card said — recent rows, all rows, photos');
+  ok(cardVisible(sig(2, 40, 1), null), 'hide: never hidden → the card shows');
+  ok(!cardVisible(sig(2, 40, 1), mark), 'hide: hidden → it stays away while nothing is new');
+  ok(!cardVisible(sig(1, 38, 0), mark), 'hide: filing rows does not bring it back');
+  ok(cardVisible(sig(3, 40, 1), mark), 'hide: one new recent row brings it back on its own');
+  ok(cardVisible(sig(2, 41, 1), mark) && cardVisible(sig(2, 40, 2), mark), 'hide: so does a late-arriving older row, or a new photo to check');
+  ok(!cardVisible(sig(1, 41, 1), mark), 'hide: a row that only AGES from recent to older is not new — the card stays away (no re-nagging per row)');
+  ok(!cardVisible([], null), 'hide: nothing waiting → no card, hidden or not');
+  const lowered = lowerMark(mark, sig(2, 35, 0));
+  eq(JSON.stringify(lowered), '{"file":2,"rows":37,"photos":1}', 'hide: the mark follows filed rows DOWN; photos wait until their list has loaded');
+  ok(cardVisible(sig(2, 36, 0), lowered), 'hide: so one new transfer after filing five still brings the card back');
+  const photosChecked = lowerMark(mark, sig(2, 40, 0), { photosLoaded: true });
+  eq(photosChecked.photos, 0, 'hide: once the photos are loaded, checking them all lowers their mark to 0…');
+  ok(cardVisible(sig(2, 40, 1), photosChecked), '…so next week\'s new photo brings the card back');
+  ok(lowerMark(mark, sig(2, 40, 1), { photosLoaded: true }) === mark && lowerMark(null, sig(1, 1, 1)) === null, 'hide: nothing dealt with → the same mark (no needless write); never hidden stays never hidden');
+  const mem = {}; const st = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
+  writeHidden(mark, st);
+  eq(JSON.stringify(readHidden(st)), JSON.stringify(mark), 'hide: the mark survives a reload (stored on the phone)');
+  writeHidden(null, st);
+  eq(readHidden(st), null, 'hide: Undo clears it — the card is back');
+  eq(readHidden({ getItem: () => '{bad json' }), null, 'hide: an unreadable mark counts as not hidden — showing too much beats hiding something real');
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/needsYou=\{cardVisible\(needsYou, needsYouMark\) \? needsYou : \[\]\}/.test(app) && /if \(!needsYouMark \|\| !Array\.isArray\(data\?\.pending\)\) return;/.test(app)
+    && /lowerMark\(needsYouMark, needsYou, \{ photosLoaded \}\)/.test(app),
+    'hide: the Book gets the card only when visible; the mark is lowered only against a real book, and on photos only once they are loaded');
+  ok(/showToast\(S\.needsYouHidden, \(\) => setNeedsYouMark\(writeHidden\(null\)\)\)/.test(app), 'hide: a mis-tap is one tap from undone (the toast brings the card back)');
 }
 
 const report = failures.length
