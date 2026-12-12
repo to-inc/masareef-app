@@ -541,6 +541,35 @@ try {
     ok(/Try again/.test(text) && !/جرّب تاني/.test(text), `F6 when the language file cannot load, «Try again» shows — in English only on an English install — «${text.slice(0, 60).replace(/\n/g, ' ')}»`);
     await ctx.close();
   }
+  // F6.ar — the Arabic install keeps its Arabic line (Fable audit 2026-12-13: the re-cut covered English only).
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await ctx.addInitScript((kv) => { for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v); }, { ...SETUP, 'masareef.lang': 'ar' });
+    const page = await ctx.newPage();
+    await page.route(/strings\.ar\.js/, (r) => r.abort());
+    await page.goto(url); await page.waitForTimeout(2500);
+    const text = await page.evaluate(() => document.body.innerText);
+    ok(/Try again/.test(text) && /جرّب تاني/.test(text), `F6.ar an Arabic install's failure screen still says it in both languages — «${text.slice(0, 60).replace(/\n/g, ' ')}»`);
+    await ctx.close();
+  }
+
+  // ═══ F13 — the phone's own name, rendered (Tarek 2026-12-12; Fable audit: not only greps).
+  // The dev server has no setup screen (it runs on the mock), so Setup's copy is test-shell S.31.
+  {
+    const NAME = 'Captain Finances';
+    const { ctx, page } = await openApp({ lang: 'en', extra: { 'masareef.appName': NAME } });
+    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Settings')?.click());
+    await page.waitForTimeout(1200);
+    const got = await page.evaluate(() => ({
+      title: document.title,
+      meta: document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content,
+      field: document.getElementById('app-name')?.value,
+      masareef: /Masareef/.test(document.body.innerText),
+    }));
+    ok(got.title === NAME && got.meta === NAME && got.field === NAME && !got.masareef,
+      `F13 a named phone wears its name in the tab, in the name iOS offers at «Add to Home Screen», and in Settings — ${JSON.stringify(got)}`);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   await server.close();

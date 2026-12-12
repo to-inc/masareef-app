@@ -62,8 +62,12 @@ try {
   ok(!renderToStaticMarkup(createElement(JobsList, props)).includes(AR.debugLogSend), 'S.22 no handler, no button — a server without `debuglog` shows nothing');
 
   // ——— the per-phone app name (Tarek, 2026-12-12): Settings → «App name» + Save
-  const { AppNameRow } = await vite.ssrLoadModule('/src/views/SettingsSheet.jsx');
+  const { default: AppNameRow } = await vite.ssrLoadModule('/src/components/AppNameRow.jsx');
   const row = renderToStaticMarkup(createElement(AppNameRow));
+  const { default: SetupView } = await vite.ssrLoadModule('/src/views/SetupView.jsx');
+  const setupHtml = renderToStaticMarkup(createElement(SetupView, { onDone() {} }));
+  ok(setupHtml.includes('id="app-name"') && setupHtml.includes(AR.setupTitle), 'S.31 Setup offers the name field too — set in Safari, before «Add to Home Screen»');
+  ok(/dir="auto"/.test(row) && !/outline:\s*none/.test(row), 'S.30 the name field keeps its focus ring and writes an English name left-to-right even in Arabic');
   ok(row.includes(AR.settingsAppName) && row.includes(AR.settingsAppNameSave) && /<input[^>]*id="app-name"[^>]*maxLength="40"|<input[^>]*maxLength="40"[^>]*id="app-name"/i.test(row)
     && row.includes(`placeholder="${AR.appName}"`) && /type="submit"/.test(row),
     'S.29 Settings offers «App name»: a labelled field (default name as its hint, 40 max) and Save');

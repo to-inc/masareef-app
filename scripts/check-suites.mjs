@@ -242,7 +242,9 @@ import { dirname, join } from 'node:path';
 // suite by suite against origin/main (4169273, 7348) in a clean worktree.
 // 7460 on 2026-12-12: +37, nothing vanished — per-phone app name:
 // +35 i18n (19 appName checks + 8 parity × 2 keys), +1 test-shell (S.29 the field), +1 test-names (state/appName.js).
-const EXPECTED_ASSERTIONS = 7460;
+// 7466 on 2026-12-13: +6, nothing vanished — Fable audit fixes: the name field in its own file (+1 names,
+// +1 jsx-comments, +1 A3 radius scan pick it up), +1 i18n (Setup shows it), +2 test-shell (S.30 focus ring, dir=auto; S.31 Setup renders the field).
+const EXPECTED_ASSERTIONS = 7466;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

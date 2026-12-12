@@ -325,6 +325,8 @@ eq(otherLang('en'), 'ar', 'and Arabic from English');
   ok(/S = withAppName\(L\.S, getAppName\(\)\)/.test(src), 'appName: the locale is resolved WITH the phone\'s name, so every screen follows it');
   const sheet = await readFile(new URL('../src/views/SettingsSheet.jsx', import.meta.url), 'utf8');
   ok(/<AppNameRow \/>/.test(sheet), 'appName: Settings has the «App name» field');
+  const setupSrc = await readFile(new URL('../src/views/SetupView.jsx', import.meta.url), 'utf8');
+  ok(/<AppNameRow /.test(setupSrc) && !/SettingsSheet/.test(setupSrc.split('\n').filter((l) => l.startsWith('import')).join('\n')), 'appName: Setup has the field too (Safari, before «Add to Home Screen»), without pulling in the lazy Settings sheet');
   const main = await readFile(new URL('../src/main.jsx', import.meta.url), 'utf8');
   ok(/applyDocumentName\(S\.appName\)/.test(main), 'appName: boot applies the name to the page');
   ok(/const english = getLang\(\) === 'en';/.test(main), 'English only: the load-failure screen drops its Arabic line when English is chosen');
