@@ -270,7 +270,9 @@ import { dirname, join } from 'node:path';
 // +15 tier-3 (Cairo-day count, >5 days, stuck ≥3, no guessed numbers, Hide flags), +1 test-shell (S.35 plain-text rows).
 // 7655 on 2026-12-13: +4 — Fable audit of the bank warning: +3 tier-3 (same day 0, future → no line, both lines), +1 i18n
 // (needsYouStuck became a counted function).
-const EXPECTED_ASSERTIONS = 7655;
+// 7657 on 2026-12-13: +2 tier-3 — ruled: a hidden card with the bank line comes back once a week while the silence lasts.
+// 7659: +2 tier-3 (Fable): the daily lowering keeps the weekly mark; a previous-build mark never sticks hidden.
+const EXPECTED_ASSERTIONS = 7659;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

@@ -52,6 +52,8 @@ export function needsYouSignals({ pending, settled, photos, smsSeen = null, toda
 
 /** More than this many whole days without a bank text brings the line. */
 export const BANK_QUIET_DAYS = 5;
+/** Which week of silence a day count falls in (0 = no line). */
+export const bankWeek = (days) => (days > BANK_QUIET_DAYS ? 1 + Math.floor((days - BANK_QUIET_DAYS - 1) / 7) : 0);
 /** The same text body this many times in a row brings the «stuck» line. */
 export const BANK_SAME_TIMES = 3;
 
@@ -81,8 +83,11 @@ export function daysSinceText(smsSeen, today) {
  *            older (the server's 14-day cutoff) leaves it unchanged — comparing
  *            «older» on its own brought the card back over nothing new, once per row;
  *   photos — photos to check;
- *   bank, stuck — 1 while the bank line shows, else 0: the line APPEARING is new, its
- *            day count growing is not (it would bring the card back every morning).
+ *   bank   — the bank line's WEEK of silence (1 for days 6–12, 2 for 13–19, …; 0 when
+ *            no line): the line appearing is new, and so is each further week while the
+ *            silence lasts — a hidden card comes back once a week, never every morning
+ *            (ruled 2026-12-13: hiding must not silence a dead automation for good);
+ *   stuck  — 1 while the «stuck» line shows, else 0.
  * Any of them rising above its mark brings the card back.
  *
  * The mark FOLLOWS EACH COUNT DOWN (`lowerMark`): hide at 40 rows, file 5, and the mark
@@ -103,7 +108,7 @@ const countsOf = (signals) => ({
   file: countOf(signals, 'file'),
   rows: countOf(signals, 'file') + countOf(signals, 'older'),
   photos: countOf(signals, 'photos'),
-  bank: countOf(signals, 'bank') > 0 ? 1 : 0,
+  bank: bankWeek(countOf(signals, 'bank')),
   stuck: countOf(signals, 'stuck') > 0 ? 1 : 0,
 });
 

@@ -507,12 +507,18 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
   eq(daysSinceText(seen('2026-12-13T08:00:00Z'), today), 0, 'bank: a text today is 0 days');
   eq(daysSinceText(seen('2026-12-15T08:00:00Z'), today), null, 'bank: a text «after» the server\'s today (skew) → no number, no line');
   eq(needsYouSignals({ smsSeen: seen('2026-12-01T08:00:00Z', 4), today }).map((x) => `${x.key}:${x.count}`).join(','), 'bank:12,stuck:4', 'bank: silent AND stuck → both lines, silence first');
-  // Hide: the line APPEARING brings a hidden card back; its count growing does not.
+  // Hide: the line APPEARING brings a hidden card back; its count growing does not — except once a week (ruled).
   const rows = [{ key: 'file', count: 2 }];
   const hidden = markFor(rows);
   ok(cardVisible([...rows, { key: 'bank', count: 6 }], hidden), 'bank: the bank line appearing brings a hidden card back');
   const hidAgain = markFor([...rows, { key: 'bank', count: 6 }]);
-  ok(!cardVisible([...rows, { key: 'bank', count: 7 }], hidAgain), 'bank: hidden with the line showing, a seventh day does not bring it back (no morning nag)');
+  ok(!cardVisible([...rows, { key: 'bank', count: 7 }], hidAgain) && !cardVisible([...rows, { key: 'bank', count: 12 }], hidAgain),
+    'bank: hidden with the line showing, days 7–12 do not bring it back (no morning nag)');
+  ok(cardVisible([...rows, { key: 'bank', count: 13 }], hidAgain), 'bank: a week on (day 13), still silent → the card comes back (ruled: hiding never silences a dead automation for good)');
+  const hidWeek2 = markFor([...rows, { key: 'bank', count: 13 }]);
+  ok(!cardVisible([...rows, { key: 'bank', count: 19 }], hidWeek2) && cardVisible([...rows, { key: 'bank', count: 20 }], hidWeek2), 'bank: and again each further week (day 20), not before');
+  ok(lowerMark(hidAgain, [...rows, { key: 'bank', count: 13 }]) === hidAgain, 'bank: the daily lowering never eats the weekly return (the mark stays put, nothing rewritten)');
+  ok(cardVisible([...rows, { key: 'bank', count: 15 }], { file: 2, rows: 2, photos: 0, bank: 1, stuck: 0 }), 'bank: a mark stored by the previous build (bank 1) at day 15 shows the card once — harmless, never stuck hidden');
   const cleared = lowerMark(hidAgain, rows);
   eq(cleared.bank, 0, 'bank: a text arriving clears the line, and the mark comes down with it…');
   ok(cardVisible([...rows, { key: 'bank', count: 6 }], cleared), '…so the next silence is new again');
