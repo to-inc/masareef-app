@@ -426,6 +426,23 @@ try {
   ok(withTravel.includes(AR.travelApart), '…as standing apart from it');
   ok(!withTravel.includes('112.5'), 'and NEVER adds euros to pounds');
 
+  // ——— A SIGN PER ROW (leftover piece 1, ported 2026-12-13): each Book row leads with
+  // its category's sign; a row still waiting for a category shows the empty dashed square.
+  {
+    const html = render(payload([
+      day(), day({ description: 'Mystery', category: '' }), day({ description: 'Asked', category: UNKNOWN_CATEGORY }),
+      day({ description: 'Odd', category: 'Something else' }), day({ description: 'Typed', category: ' groceries ' }),
+    ], { Visa: 500, Cash: 0 }));
+    const signs = [...html.matchAll(/data-category-sign="([^"]*)"/g)].map((m) => m[1]);
+    eq(JSON.stringify(signs), JSON.stringify(['cart', 'tag', 'cart']), 'each categorised row leads with its own sign: Groceries a cart, an unknown name the plain tag, «groceries» typed loosely still a cart');
+    eq((html.match(/data-gap-sign/g) || []).length, 2, 'an empty category and ❓ each show the dashed square, not a sign');
+    // A row still on the phone (just logged, or offline) wears the same sign, so the list keeps one left edge.
+    const onPhone = renderToStaticMarkup(createElement(BookView, { data: payload([day()], { Visa: 100, Cash: 0 }),
+      phoneRows: [{ id: 'q1', held: true, payload: { description: 'Kiosk', category: 'Car', amount: 50 } }] }));
+    const phoneRow = (onPhone.match(/<div[^>]*data-on-phone[^>]*>[\s\S]*?data-category-sign="([^"]*)"/) || [])[1];
+    eq(phoneRow, 'car', 'a row still on the phone leads with its sign too (Car → car)');
+  }
+
   /**
    * ——— THE LOOKALIKE CARD ACTUALLY RENDERS, FROM THE SCREEN HE OPENS.
    *

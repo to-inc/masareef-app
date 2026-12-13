@@ -18,5 +18,11 @@ export const SIGN = {
   'Business meetings': ['case', 'care'], 'Science Pitchers': ['people', 'care'], HYS: ['people', 'care'], Team: ['people', 'care'],
 };
 
+// A sheet cell typed «groceries» or «Eating  out» is still that category (the Book's
+// tallies already read it so, via catOrder.canonCategory) — so it wears that picture.
+// Kept import-free on purpose: plain Node suites load this file directly.
+const fold = (c) => String(c || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const BY_FOLD = new Map(Object.entries(SIGN).map(([k, v]) => [fold(k), v]));
+
 /** The [picture, family] for a category, or null when none is drawn. */
-export const signFor = (category) => SIGN[String(category || '').trim()] || null;
+export const signFor = (category) => SIGN[String(category || '').trim()] || BY_FOLD.get(fold(category)) || null;

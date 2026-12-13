@@ -14,6 +14,7 @@ import { outcomeForRemove } from '../state/removeOutcome.js';
 import { findLookalikes, lookalikeCounts, likeness } from '../state/duplicates.js';
 import { loadKept, keepRow, withoutKept } from '../state/keptLookalikes.js';
 import { canonCategory, sameCategory } from '../state/catOrder.js';
+import CategorySign from '../components/CategorySign.jsx';
 import { TopCategories, PeriodSummary, CategoryCompare, PriorityLens, MonthStack } from '../components/Charts.jsx';
 import { Chip, LATIN, ISOLATE, SectionLabel, Rail, Sheet, CountUp } from '../components/Primitives.jsx';
 import { OutcomeNote, CategoryActions } from '../components/CategoryPicker.jsx';
@@ -2536,6 +2537,12 @@ export function DayHeader({ dk, rows, today, dayAmount, first }) {
   );
 }
 
+/** The empty dashed square a row wears while it waits for a category — the gap, drawn. */
+function GapSign() {
+  // GEOMETRY EXEMPTION (ruling 4): a 34px sign, its corner bounded by its size (as CategorySign).
+  return <span aria-hidden data-gap-sign style={{ width: 34, height: 34, borderRadius: 10, border: `1.5px dashed ${C.conflictInk}`, flex: '0 0 auto' }} />;
+}
+
 function RowList({
   rows, settled, onEdit, open, setOpen, tabName, showDate, emptyTitle, emptyBody, phone = [],
   canEdit = false, onOpenEdit = null, edited = null,
@@ -2566,8 +2573,10 @@ function RowList({
         // v4 P5: a row still on the phone — sand wash, a clock, and what will
         // happen to it. Not a button: there is no sheet row to open yet.
         // motion 4: a just-logged row (held for undo) lands at the top of the list
-        <div key={r.id} data-on-phone className={r.held ? 'row-land' : undefined} style={{ minHeight: 68, padding: '10px 16px', display: 'grid', gridTemplateColumns: '1fr auto',
-          alignItems: 'center', gap: 4, background: PHONE_ROW_BG, borderTop: i === 0 ? 'none' : GLASS_DIVIDER }}>
+        <div key={r.id} data-on-phone className={r.held ? 'row-land' : undefined} style={{ minHeight: 68, padding: '10px 16px', display: 'grid', gridTemplateColumns: 'auto 1fr auto',
+          alignItems: 'center', gap: 4, columnGap: 12, background: PHONE_ROW_BG, borderTop: i === 0 ? 'none' : GLASS_DIVIDER }}>
+          {/* Same leading sign as the sheet rows below, so the list keeps one left edge. */}
+          {needsCategory(r) ? <GapSign /> : <CategorySign category={r.category} />}
           <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
             <span style={{ fontSize: TYPE.body, fontWeight: 600, ...ISOLATE }}>{r.description}</span>
             <span style={{ fontSize: TYPE.caption, color: C.muted, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -2633,10 +2642,16 @@ function RowList({
               aria-expanded={isOpen}
               style={{
                 width: '100%', minHeight: 68, padding: '10px 16px', textAlign: 'start',
-                background: 'transparent', display: 'grid', gap: 4,
-                gridTemplateColumns: '1fr auto', alignItems: 'center',
+                background: 'transparent', display: 'grid', gap: 4, columnGap: 12,
+                gridTemplateColumns: 'auto 1fr auto', alignItems: 'center',
               }}
             >
+              {/* A small sign per category (Tarek, 2026-11-01): the eye finds «the supermarket
+                  ones» before it reads. A row still waiting for a category gets an empty dashed
+                  square in its terracotta — the gap, drawn (GapSign, below). */}
+              {gap
+                ? <GapSign />
+                : <CategorySign category={row.category} />}
               <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
                 {/* A10 (glass audit Tier 2): LATIN -> ISOLATE. HANDOFF:61 reserves direction:ltr for amounts, dates, the status bar and URLs. This is row.description — his own words, often Arabic, which is none of those and reaches this element in Arabic. LATIN's direction:ltr also silently defeated the dir="auto" on the same element. Same defect the file documents at Primitives.jsx:17 as «قهوة60».
                     UX pass 2026-08-30: `dir="auto"` REMOVED. ISOLATE keeps the glyphs

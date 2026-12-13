@@ -255,7 +255,8 @@ import { dirname, join } from 'node:path';
 // +16 i18n (needsYouHide, needsYouHideLabel), +13 tier-3 (mark, return, lowering, storage), +1 test-shell (S.34).
 // 7564 on 2026-12-13: +13, nothing vanished — Fable audit of Hide: ageing is not «new», photos come back,
 // Undo toast (+8 i18n needsYouHidden, +5 tier-3).
-const EXPECTED_ASSERTIONS = 7564;
+// 7567 on 2026-12-13: +3, nothing vanished — test-book 141→144: each Book row leads with its category sign (loose casing still finds it), empty and ❓ show one dashed square each, a row still on the phone wears its sign too.
+const EXPECTED_ASSERTIONS = 7567;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [
