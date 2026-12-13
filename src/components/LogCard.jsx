@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { C, DIVIDER, FONT_DISPLAY, NUMERALS, TAP, RADIUS, TYPE, glass, unitSize } from '../theme.js';
-import { S, monthByTab, categoryLabel, unitFor, CAPTAIN_INITIALS } from '../i18n/strings.js';
+import { S, DIR, monthByTab, categoryLabel, unitFor, CAPTAIN_INITIALS } from '../i18n/strings.js';
 import { money, money2 } from '../lib/format.js';
 import { LATIN } from './Primitives.jsx';
 import { shouldShowLog, isDismissed, dismiss, logFigures } from '../state/logCard.js';
@@ -11,13 +11,14 @@ import { shouldShowLog, isDismissed, dismiss, logFigures } from '../state/logCar
  * On the first of the month the previous one is finished, and this says what it
  * came to: the total, the three largest categories, and — only if there were any
  * — the rows it could not fully account for. Then it signs off and, once he has
- * read it, it is gone for that month.
+ * read it, it folds to one line for the rest of its week (2026-11-01, ported
+ * 2026-12-13), so the Book opens on today and the report stays one tap away.
  *
- * WHAT IT IS NOT, and must never become: there is nothing to tap into, no
+ * WHAT IT IS NOT, and must never become: there is nothing to drill into, no
  * comparison with the month before, no "you spent more on X", no streak, no
- * target, no advice. It is a report to the captain. Everything in this file is
- * inert except the single «تمام», and adding a second interactive element would
- * change what the card IS.
+ * target, no advice. It is a report to the captain. The open card holds exactly
+ * one button, «تمام»; folded, it is one line that opens it again. Adding a second
+ * interactive element to the open card would change what the card IS.
  *
  * It also costs nothing: the data rides on the `summary` every screen already
  * fetches. The card never makes a request of its own, so it cannot slow the one
@@ -31,7 +32,40 @@ export default function LogCard({ prevLog, todayCairo, prevForeign, prevHomeAgg,
    */
   const [gone, setGone] = useState(() => isDismissed(todayCairo));
 
-  if (!shouldShowLog(prevLog, todayCairo, gone)) return null;
+  /**
+   * The folded line and the open card replace each other, so the element he tapped
+   * leaves the page. `moved` hands focus to whichever arrives (VoiceOver and switch
+   * users would otherwise land on the page body) — but only after his own tap, never
+   * on first paint. A ref callback, not an effect: this card runs no effects.
+   */
+  const moved = useRef(false);
+  const takeFocus = (el) => { if (el && moved.current) { moved.current = false; el.focus({ preventScroll: true }); } };
+
+  if (!shouldShowLog(prevLog, todayCairo)) return null;
+
+  /**
+   * FOLDED, NOT GONE (Tarek, 2026-11-01, Calmer Screens idea 6): once read, the card
+   * shrinks to one line, so the Book opens on today's numbers and the month's report
+   * is still one tap away. The line opens the card; «تمام» folds it again. The open
+   * card still holds exactly one button; the folded line is that card's title, not
+   * a notification — it never grows, never counts, and leaves with the week.
+   */
+  if (gone) {
+    return (
+      <button
+        type="button" className="catchip" data-log-folded aria-expanded={false} ref={takeFocus}
+        onClick={() => { moved.current = true; setGone(false); }}
+        style={{
+          ...glass('chip'), width: '100%', minHeight: TAP, padding: '0 18px', marginBottom: 14,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+          color: C.harborInk, fontSize: TYPE.label, fontWeight: 700, textAlign: 'start',
+        }}
+      >
+        <span>{S.logTitle(monthByTab(prevLog.name))}</span>
+        <span aria-hidden style={{ color: C.muted }}>{DIR === 'rtl' ? '‹' : '›'}</span>
+      </button>
+    );
+  }
 
   const line = { display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 8 };
   const fig = logFigures(prevLog, prevForeign, prevHomeAgg, displayCurrency);
@@ -41,6 +75,7 @@ export default function LogCard({ prevLog, todayCairo, prevForeign, prevHomeAgg,
 
   return (
     <section
+      ref={takeFocus} tabIndex={-1}
       className="card-in"
       aria-label={S.logTitle(monthByTab(prevLog.name))}
       style={{
@@ -168,7 +203,7 @@ export default function LogCard({ prevLog, todayCairo, prevForeign, prevHomeAgg,
       <div style={{ display: 'flex', justifyContent: 'flex-start', marginTop: 12 }}>
         <button
           className="catchip"
-          onClick={() => { dismiss(todayCairo); setGone(true); }}
+          onClick={() => { dismiss(todayCairo); moved.current = true; setGone(true); }}
           style={{
             minHeight: TAP, padding: '0 24px', borderRadius: RADIUS.capsule,
             background: 'transparent', border: `1px solid ${C.line}`,

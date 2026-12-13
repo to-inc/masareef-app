@@ -256,7 +256,9 @@ import { dirname, join } from 'node:path';
 // 7564 on 2026-12-13: +13, nothing vanished — Fable audit of Hide: ageing is not «new», photos come back,
 // Undo toast (+8 i18n needsYouHidden, +5 tier-3).
 // 7567 on 2026-12-13: +3, nothing vanished — test-book 141→144: each Book row leads with its category sign (loose casing still finds it), empty and ❓ show one dashed square each, a row still on the phone wears its sign too.
-const EXPECTED_ASSERTIONS = 7567;
+// 7571 on 2026-12-13: +4, nothing vanished — test-logcard 87→91: read → folded to one line (+3), the fold's two taps pinned
+// from source (+2), «already read → not shown» dropped with shouldShowLog's dead parameter (−1).
+const EXPECTED_ASSERTIONS = 7571;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

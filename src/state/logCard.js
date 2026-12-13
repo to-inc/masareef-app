@@ -1,13 +1,15 @@
 /**
- * When the captain's log is shown, and when it is gone — W-6 «سجل القبطان».
+ * When the captain's log is shown, open or folded — W-6 «سجل القبطان».
  *
  * The card reports the month that just closed. It appears in the first week of
- * the new one, he reads it once, and it goes. Everything about that sentence is
+ * the new one; once he has read it, it folds to one line for the rest of that
+ * week (2026-12-13), then it goes. Everything about that sentence is
  * a decision someone could get wrong, so all of it is here as pure functions
  * over plain data, and none of it is in the component.
  *
- * THE CARD IS NOT A NOTIFICATION. It never returns after dismissal, it never
- * nags, it has nothing to tap into and nothing to act on. A report to the
+ * THE CARD IS NOT A NOTIFICATION. Once read it never opens by itself again —
+ * the folded line is its title, which he may tap — it never nags, never counts,
+ * and asks nothing of him. A report to the
  * captain, not a prompt.
  */
 
@@ -74,9 +76,12 @@ export function dismiss(todayCairo, storage) {
   } catch { /* see above — dismissal is a convenience, never a dependency */ }
 }
 
-/** All three conditions, in one place, so no caller can apply two of them. */
-export function shouldShowLog(prevLog, todayCairo, dismissed) {
-  return hasLog(prevLog) && isLogWindow(todayCairo) && !dismissed;
+/**
+ * Both conditions, in one place, so no caller can apply one of them. Having read
+ * it no longer hides it — it decides open vs folded (LogCard), not whether.
+ */
+export function shouldShowLog(prevLog, todayCairo) {
+  return hasLog(prevLog) && isLogWindow(todayCairo);
 }
 
 /**

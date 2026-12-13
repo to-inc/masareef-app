@@ -4,11 +4,11 @@
  *
  * The card he will read on the first of every month for years. Three things
  * decide whether it appears, and getting any of them wrong is either a report he
- * never sees or one that will not go away:
+ * never sees or one that will not fold away once read:
  *
  *   1. the server's Cairo day is within the month's first seven;
  *   2. the server sent a log at all;
- *   3. he has not already read it.
+ *   3. whether he has read it — which now FOLDS it to one line, never hides it.
  *
  * Each is fixtured so that ONLY it differs from the showing case — an assertion
  * where two conditions change at once cannot say which one did the work.
@@ -85,13 +85,12 @@ const HOLLOW = { name: 'Nov', total: 0, top: [], unpriced: 2, undated: 0 };
 ok(hasLog(HOLLOW), 'a month that totals ZERO but has entries IS a log — the opposite of absent');
 
 // ——————————————————————— all three conditions, one at a time
-ok(shouldShowLog(LOG, DAY1, false), 'in the window, with a log, undismissed → shown');
-ok(!shouldShowLog(LOG, { y: 2026, m: 8, d: 9 }, false), 'outside the window → not shown');
-ok(!shouldShowLog(null, DAY1, false), 'no log → not shown');
-ok(!shouldShowLog(LOG, DAY1, true), 'already read → not shown');
-ok(shouldShowLog(HOLLOW, DAY1, false), 'and the hollow month is shown like any other');
+ok(shouldShowLog(LOG, DAY1), 'in the window, with a log → shown');
+ok(!shouldShowLog(LOG, { y: 2026, m: 8, d: 9 }), 'outside the window → not shown');
+ok(!shouldShowLog(null, DAY1), 'no log → not shown');
+ok(shouldShowLog(HOLLOW, DAY1), 'and the hollow month is shown like any other');
 
-// ——————————————————————— dismissal is per month, and it is permanent
+// ——————————————————————— having read it is per month, and it sticks (it folds the card)
 {
   const store = fakeStorage();
   ok(!isDismissed(DAY1, store), 'nothing is dismissed to begin with');
@@ -166,8 +165,14 @@ try {
   {
     globalThis.localStorage = fakeStorage();
     dismiss(DAY1);
-    eq(render(LOG, DAY1), '', 'and once he has read it, nothing — for that month');
-    eq(render(LOG, { y: 2026, m: 9, d: 1 }).length > 0, true, 'but next month it is back');
+    // Re-cut 2026-12-13 (leftover piece 2, Tarek's Calmer Screens idea 6): read → folded to one line, not gone.
+    const folded = render(LOG, DAY1);
+    ok(folded.includes('data-log-folded'), 'once he has read it, the card is folded to one line…');
+    eq((folded.match(/<button/g) || []).length, 1, '…which is a single button he can open again…');
+    ok(text(folded).includes('دفتر يوليو — مقفول') && !text(folded).includes('31,341') && !text(folded).includes('تمام'), '…naming the month, without the figures or the sign-off');
+    eq(render(LOG, { y: 2026, m: 8, d: 8 }), '', 'and the folded line leaves with the week, like the card');
+    const next = render(LOG, { y: 2026, m: 9, d: 1 });
+    ok(next.length > 0 && !next.includes('data-log-folded'), 'but next month it is back, open');
     delete globalThis.localStorage;
   }
 
@@ -224,6 +229,11 @@ try {
   ok(!/new Date\(|Date\.now\(/.test(state), 'and neither does the module that decides for it');
 
   // ——— it costs nothing: the card must never fetch.
+  // The fold's two taps, pinned from source (SSR cannot click; the mock has no date flag for test-flows):
+  ok(/data-log-folded[\s\S]{0,200}onClick=\{\(\) => \{ moved\.current = true; setGone\(false\); \}\}/.test(src),
+    'the folded line only opens the card — it writes nothing, so a reload shows it folded again');
+  ok(/onClick=\{\(\) => \{ dismiss\(todayCairo\); moved\.current = true; setGone\(true\); \}\}/.test(src),
+    '«تمام» remembers he read it and folds the card again');
   ok(!/fetch\(|api\/|useEffect/.test(src),
     'the card makes no request and runs no effect — it rides the summary every screen already has');
   /**

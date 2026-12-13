@@ -174,7 +174,7 @@ for (const lang of ['ar', 'en']) {
         jobs: [], expired: [], busy: false, results: null,
         onConfirm: noop, onResnap: noop, onDiscard: noop, onLeave: noop }],
       ['EditSheet', '/src/views/EditSheet.jsx', 'default', { item: row, onClose: noop, onSaved: noop }],
-      ['LogCard', '/src/components/LogCard.jsx', 'default', { prevLog: wire.month?.prevLog, todayCairo: wire.today_cairo }],
+      ['LogCard', '/src/components/LogCard.jsx', 'default', { prevLog: wire.month?.prevLog, todayCairo: wire.today_cairo && { ...wire.today_cairo, d: 1 } }], // day 1, or the card renders nothing to audit
     ];
 
     for (const [name, path, key, props] of SCREENS) {

@@ -291,7 +291,8 @@ export const EN = {
    * it admits, it signs off. No advice, no comparison, nothing to act on.
    */
   logTitle: (month) => `${month}'s book — closed`,
-  logCurrency: 'EGP',
+  // E£, like every other English pound figure — audit-screens flags a raw «EGP» after a number (seen 2026-12-13, once the audit rendered this card on day 1).
+  logCurrency: 'E£',
   logUnpriced: (n) => `${n} ${n === 1 ? 'expense' : 'expenses'} with no price`,
   logUndated: (n) => `${n} with no clear day`,
   logTo: (initials) => `For Captain ${initials}`,

@@ -663,7 +663,7 @@ export default function BookView({
   return (
     <div>
       {/* The closed month, handed over on the first of the next one (W-6). */}
-      <LogCard prevLog={data.month && data.month.prevLog} todayCairo={today}
+      <LogCard key={today ? `${today.y}-${today.m}` : 'none'} prevLog={data.month && data.month.prevLog} todayCairo={today}
         prevForeign={data.month && data.month.prevForeign} prevHomeAgg={data.month && data.month.prevHomeAgg}
         displayCurrency={displayCurrency} />
 
