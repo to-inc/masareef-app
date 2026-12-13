@@ -266,7 +266,11 @@ import { dirname, join } from 'node:path';
 // 7609 on 2026-12-13: +6, nothing vanished — Undo in place for a removed photo: test-inbox 182→187 (withGhost by time ×4,
 // the folded row), +1 names scanner on the new state/photoUndo.js.
 // 7618 on 2026-12-13: +9 — Fable audit of Undo in place: +8 i18n (photoUndo «رجّع الصورة»), +1 test-inbox (no ghost for a dismissed photo).
-const EXPECTED_ASSERTIONS = 7618;
+// 7651 on 2026-12-13: +33, nothing vanished — the quiet bank warning on «Needs you»: +17 i18n (needsYouBank, needsYouStuck),
+// +15 tier-3 (Cairo-day count, >5 days, stuck ≥3, no guessed numbers, Hide flags), +1 test-shell (S.35 plain-text rows).
+// 7655 on 2026-12-13: +4 — Fable audit of the bank warning: +3 tier-3 (same day 0, future → no line, both lines), +1 i18n
+// (needsYouStuck became a counted function).
+const EXPECTED_ASSERTIONS = 7655;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

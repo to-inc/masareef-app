@@ -43,6 +43,9 @@ export const EN = {
   needsYouFile: (n) => (n === 1 ? '1 expense needs a category' : `${n} expenses need a category`),
   needsYouPhotos: (n) => (n === 1 ? '1 photo to check' : `${n} photos to check`),
   needsYouOlder: (n) => (n === 1 ? '1 older expense needs a category' : `${n} older expenses need a category`),
+  // Silence is also a trip abroad or a week without the card — so it says «if», never «broken».
+  needsYouBank: (n) => `No bank text has reached the app for ${n} days. If you used the card since, check the bank automation in Shortcuts.`,
+  needsYouStuck: (n) => `The last ${n} bank texts were all the same. The Shortcut's text box may be frozen.`,
   more: 'More categories…',
   // Shelf headings of the full category list (components/CategoryShelves.jsx).
   shelf: (k) => ({ top: 'Most used', more: 'More', food: 'Food', home: 'Home & bills', around: 'Getting around', self: 'Health & self', free: 'Free time & clubs', giving: 'Giving', work: 'Work', pay: 'Payments & taxes', other: 'Other' })[k] || 'Other',

@@ -8,6 +8,16 @@ import { S, DIR } from '../i18n/strings.js';
 export default function NeedsYouCard({ signals = [], onFile = null, onOlder = null, onPhotos = null, onHide = null }) {
   if (!signals.length) return null;
   const row = (s) => {
+    // The bank lines name something to check on the phone, not a place in the app: plain text, no arrow.
+    if (s.key === 'bank' || s.key === 'stuck') {
+      return (
+        <div key={s.key} data-needs-you-row={s.key} role="note"
+          style={{ display: 'flex', alignItems: 'center', minHeight: TAP, padding: '6px 4px', color: C.ink,
+            fontSize: TYPE.row, fontWeight: 600, lineHeight: 1.4 }}>
+          {s.key === 'bank' ? S.needsYouBank(s.count) : S.needsYouStuck(s.count)}
+        </div>
+      );
+    }
     const text = s.key === 'file' ? S.needsYouFile(s.count) : s.key === 'older' ? S.needsYouOlder(s.count) : S.needsYouPhotos(s.count);
     const go = s.key === 'file' ? onFile : s.key === 'older' ? onOlder : onPhotos;
     return (

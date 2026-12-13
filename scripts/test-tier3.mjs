@@ -462,7 +462,7 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
   const { cardVisible, markFor, lowerMark, readHidden, writeHidden } = await import('../src/state/needsYou.js');
   const sig = (file, older, photos) => [['file', file], ['older', older], ['photos', photos]].filter(([, n]) => n > 0).map(([key, count]) => ({ key, count }));
   const mark = markFor(sig(2, 40, 1));
-  eq(JSON.stringify(mark), '{"file":2,"rows":42,"photos":1}', 'hide: the mark is what the card said — recent rows, all rows, photos');
+  eq(JSON.stringify(mark), '{"file":2,"rows":42,"photos":1,"bank":0,"stuck":0}', 'hide: the mark is what the card said — recent rows, all rows, photos');
   ok(cardVisible(sig(2, 40, 1), null), 'hide: never hidden → the card shows');
   ok(!cardVisible(sig(2, 40, 1), mark), 'hide: hidden → it stays away while nothing is new');
   ok(!cardVisible(sig(1, 38, 0), mark), 'hide: filing rows does not bring it back');
@@ -471,7 +471,7 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
   ok(!cardVisible(sig(1, 41, 1), mark), 'hide: a row that only AGES from recent to older is not new — the card stays away (no re-nagging per row)');
   ok(!cardVisible([], null), 'hide: nothing waiting → no card, hidden or not');
   const lowered = lowerMark(mark, sig(2, 35, 0));
-  eq(JSON.stringify(lowered), '{"file":2,"rows":37,"photos":1}', 'hide: the mark follows filed rows DOWN; photos wait until their list has loaded');
+  eq(JSON.stringify(lowered), '{"file":2,"rows":37,"photos":1,"bank":0,"stuck":0}', 'hide: the mark follows filed rows DOWN; photos wait until their list has loaded');
   ok(cardVisible(sig(2, 36, 0), lowered), 'hide: so one new transfer after filing five still brings the card back');
   const photosChecked = lowerMark(mark, sig(2, 40, 0), { photosLoaded: true });
   eq(photosChecked.photos, 0, 'hide: once the photos are loaded, checking them all lowers their mark to 0…');
@@ -488,6 +488,39 @@ const { CASH_QUICK } = await import('../src/lib/constants.js');
     && /lowerMark\(needsYouMark, needsYou, \{ photosLoaded \}\)/.test(app),
     'hide: the Book gets the card only when visible; the mark is lowered only against a real book, and on photos only once they are loaded');
   ok(/showToast\(S\.needsYouHidden, \(\) => setNeedsYouMark\(writeHidden\(null\)\)\)/.test(app), 'hide: a mis-tap is one tap from undone (the toast brings the card back)');
+}
+
+// ——— «Needs you» → the quiet bank warning (queued by Tarek 2026-12-13; build.smsSeen from Code.gs noteSms_)
+{
+  const { needsYouSignals, daysSinceText, cardVisible, markFor, lowerMark, readHidden } = await import('../src/state/needsYou.js');
+  const today = { y: 2026, m: 12, d: 13 };
+  // 23:30 UTC on the 7th is 01:30 on the 8th in Cairo — the day counted is Cairo's, not UTC's.
+  const seen = (at, same = 1) => ({ n: 40, rows: 38, ignored: 1, same, at, kind: 'row', hash: 'ab12cd34' });
+  eq(daysSinceText(seen('2026-12-07T23:30:00Z'), today), 5, 'bank: days are counted on Cairo dates (the 7th 23:30 UTC is the 8th in Cairo → 5 days)');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: seen('2026-12-07T23:30:00Z'), today })), '[]', 'bank: 5 days is not «more than 5» — no line');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: seen('2026-12-07T10:00:00Z'), today })), JSON.stringify([{ key: 'bank', count: 6 }]), 'bank: 6 days without a bank text → the line, with its count');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: null, today })), '[]', 'bank: no heartbeat at all (Tarek\'s book, or none yet) → nothing');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: seen('2026-12-01T10:00:00Z') })), '[]', 'bank: without the server\'s date, no guessed number — nothing');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: { ...seen('nonsense') }, today })), '[]', 'bank: an unreadable time → nothing');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: seen('2026-12-13T08:00:00Z', 3), today })), JSON.stringify([{ key: 'stuck', count: 3 }]), 'bank: the same text 3 times running → the «stuck» line');
+  eq(JSON.stringify(needsYouSignals({ smsSeen: seen('2026-12-13T08:00:00Z', 2), today })), '[]', 'bank: twice is not stuck');
+  eq(daysSinceText(seen('2026-12-13T08:00:00Z'), today), 0, 'bank: a text today is 0 days');
+  eq(daysSinceText(seen('2026-12-15T08:00:00Z'), today), null, 'bank: a text «after» the server\'s today (skew) → no number, no line');
+  eq(needsYouSignals({ smsSeen: seen('2026-12-01T08:00:00Z', 4), today }).map((x) => `${x.key}:${x.count}`).join(','), 'bank:12,stuck:4', 'bank: silent AND stuck → both lines, silence first');
+  // Hide: the line APPEARING brings a hidden card back; its count growing does not.
+  const rows = [{ key: 'file', count: 2 }];
+  const hidden = markFor(rows);
+  ok(cardVisible([...rows, { key: 'bank', count: 6 }], hidden), 'bank: the bank line appearing brings a hidden card back');
+  const hidAgain = markFor([...rows, { key: 'bank', count: 6 }]);
+  ok(!cardVisible([...rows, { key: 'bank', count: 7 }], hidAgain), 'bank: hidden with the line showing, a seventh day does not bring it back (no morning nag)');
+  const cleared = lowerMark(hidAgain, rows);
+  eq(cleared.bank, 0, 'bank: a text arriving clears the line, and the mark comes down with it…');
+  ok(cardVisible([...rows, { key: 'bank', count: 6 }], cleared), '…so the next silence is new again');
+  ok(cardVisible([...rows, { key: 'stuck', count: 3 }], hidden), 'bank: the «stuck» line appearing is new too');
+  eq(readHidden({ getItem: () => '{"file":2,"rows":2,"photos":0}' }).bank, 0, 'bank: a mark stored before this change reads the bank flags as 0 (so the line counts as new)');
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  ok(/needsYouSignals\(\{ pending: data\?\.pending, settled, photos: photoJobs, smsSeen: build && build\.smsSeen, today: data\?\.today_cairo \}\)/.test(app),
+    'bank: the shell feeds the server\'s heartbeat and the server\'s Cairo date — never the phone clock');
 }
 
 const report = failures.length

@@ -696,7 +696,7 @@ export default function App() {
    * turning it on for him is dropping this condition, on his say-so.
    */
   const homeBook = !(data && data.month && data.month.homeAgg && data.month.homeAgg.currency && data.month.homeAgg.currency !== 'EGP');
-  const needsYou = homeBook ? needsYouSignals({ pending: data?.pending, settled, photos: photoJobs }) : [];
+  const needsYou = homeBook ? needsYouSignals({ pending: data?.pending, settled, photos: photoJobs, smsSeen: build && build.smsSeen, today: data?.today_cairo }) : [];
   // «Hide» (Tarek 2026-12-13): the counts he hid at; the card returns when one rises above them.
   const [needsYouMark, setNeedsYouMark] = useState(() => readHidden());
   const needsYouKey = needsYou.map((s) => `${s.key}:${s.count}`).join(',');
