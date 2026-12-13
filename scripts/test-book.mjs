@@ -499,6 +499,21 @@ try {
     && /if \(st !== 'confirm'\) \{ setRm\(\(m\) => \(\{ \.\.\.m, \[k\]: 'confirm' \}\)\); return; \}/.test(lookalikes),
     'a row tap still only OPENS it below; the remove asks first (two taps) — a stray tap never costs a row');
 
+  // 2026-12-13 audit item b: the bank text on one day, his own entry the next.
+  {
+    const apart = renderToStaticMarkup(createElement(BookView, { data: payload([
+      day({ date: '16/8/2026', description: 'Nile Star Market', method: 'Visa', amount: 178 }),
+      day({ date: '17/8/2026', description: 'shop', method: 'Cash', amount: 178 }),
+    ], { Visa: 178, Cash: 178 }) }));
+    ok(text(apart).includes(AR.dupApart('different')), 'APART.B1 one day apart, the card says so in words on the screen');
+    eq((apart.match(/data-dup-day/g) || []).length, 2, 'APART.B2 …and shows each row\'s day, since which day is the question');
+    const twoCash = text(render(payload([
+      day({ date: '16/8/2026', description: 'Coffee', method: 'Cash', amount: 30 }),
+      day({ date: '17/8/2026', description: 'Coffee', method: 'Cash', amount: 30 }),
+    ], { Visa: 0, Cash: 60 })));
+    ok(!twoCash.includes(AR.dupTitle(2).slice(0, 10)), 'APART.B3 two cash coffees on two days raise no card');
+  }
+
   // AND THE ORDINARY CASE IS SILENCE — the other direction, which is the one a
   // card that always rendered would pass.
   const noDupes = text(render(payload([

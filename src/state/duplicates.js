@@ -124,13 +124,77 @@ export function findLookalikes(entries) {
     out.push({ key, tier, rows });
   }
 
+  out.push(...nearPairs(list));
+
   out.sort((a, b) => {
+    // Same-day groups first: one day apart is the weaker evidence.
+    if (!!a.apart !== !!b.apart) return a.apart ? 1 : -1;
     if (RANK[a.tier] !== RANK[b.tier]) return RANK[a.tier] - RANK[b.tier];
     if (a.rows.length !== b.rows.length) return b.rows.length - a.rows.length;
     return a.key < b.key ? -1 : 1;
   });
 
   return { groups: out, unpriced, examined };
+}
+
+/**
+ * ONE DAY APART (audit queue item b, 2026-12-13). He says «paid 178 at the
+ * shop» by voice on the 9th; the Banque Misr text for the same purchase is
+ * dated the 8th, or he types it the next morning. Same money, adjacent days,
+ * and the same-day key above can never see it.
+ *
+ * Only when at least ONE of the two rows is Visa: a card purchase is what
+ * arrives twice (the bank text plus his own entry). Two cash coffees on
+ * consecutive days are ordinary life, and this card must not cry wolf. Two
+ * Visa rows pair only when their words differ: the same bank text on two days
+ * is a habit (the metro every morning), while his own «shop» beside the bank's
+ * merchant name is the double entry this exists for.
+ *
+ * Every adjacent pair is its own two-row group (`apart: 1`), so the Inbox's
+ * pair flow and the Book's Remove / Keep work on it unchanged. A row can sit in
+ * two such pairs (Visa on the 8th and the 10th, cash on the 9th): which two are
+ * the same purchase is his call, not a guess made here. Day adjacency is
+ * calendar-true, so 31/10 and 1/11 are one day apart when both are in view.
+ *
+ * KNOWN LIMIT: the Book runs on the rows on screen, so a pair across the edge
+ * of the month or week in view (30 Nov / 1 Dec in month view) is not seen.
+ * Reading the neighbouring day too would close it; worth it only if he meets it.
+ *
+ * The key is the two days plus a count, never list positions: an unrelated row
+ * arriving in a refetch must not rename a pair while a removal is in flight.
+ */
+const DAY_MS = 86400000;
+const visa = (e) => !!e && e.method === 'Visa';
+function nearPairs(list) {
+  const byMoney = new Map();
+  list.forEach((e, at) => {
+    const d = e && parseSheetDate(e.date);
+    const money = e && twinKey({ date: '', amount: e.amount, currency: e.currency });
+    if (!d || !money) return;
+    const t = Date.UTC(d.y, d.m - 1, d.d);
+    if (new Date(t).getUTCDate() !== d.d) return; // 31/2 is no day at all
+    if (!byMoney.has(money)) byMoney.set(money, []);
+    byMoney.get(money).push({ e, at, t });
+  });
+  const out = [];
+  const seen = new Map();
+  for (const items of byMoney.values()) {
+    items.sort((x, y) => x.t - y.t || x.at - y.at);
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length && items[j].t - items[i].t <= DAY_MS; j++) {
+        const a = items[i], b = items[j];
+        if (b.t - a.t !== DAY_MS || !(visa(a.e) || visa(b.e))) continue;
+        const tier = likeness(a.e, b.e);
+        if (visa(a.e) && visa(b.e) && tier === 'same') continue;
+        const rows = [{ ...a.e, at: a.at }, { ...b.e, at: b.at }];
+        const base = `near|${bookKey(a.e)}~${bookKey(b.e)}`;
+        const n = seen.get(base) || 0;
+        seen.set(base, n + 1);
+        out.push({ key: `${base}#${n}`, tier, rows, apart: 1 });
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -143,7 +207,8 @@ export function findLookalikes(entries) {
  */
 export function lookalikeCounts(report) {
   const groups = (report && report.groups) || [];
-  const rows = groups.reduce((n, g) => n + g.rows.length, 0);
+  // Distinct rows: a row in a same-day group and a one-day-apart pair is still one row.
+  const rows = new Set(groups.flatMap((g) => g.rows.map((r) => (r.at == null ? r : r.at)))).size;
   const extra = groups.reduce((n, g) => n + g.rows.length - 1, 0);
   return { groups: groups.length, rows, extra };
 }

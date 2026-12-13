@@ -192,6 +192,26 @@ async function sweep(lang, L) {
         `U4.p8 [${lang}] unpriced rows never pair — nothing to match on is not a match (twinKey's own rule)`);
       eq(IV.pairsFrom(unpriced).unpriced, 2, `U4.p9 [${lang}] …and they are counted as unexamined`);
 
+      // 2026-12-13 audit item b: a pending pair one day apart is a pair too, with its day named.
+      const apartPend = pendPair();
+      apartPend[0] = { ...apartPend[0], match: { ...apartPend[0].match, date: '2/8/2026' } };
+      const repA = IV.pairsFrom(apartPend);
+      eq(repA.pairs.length === 1 && repA.pairs[0].apart, 1, `U4.a1 [${lang}] one day apart (cash + Visa) is ONE pair, marked apart`);
+      ok(IV.pairDiffs(apartPend[0].match, apartPend[1].match).indexOf('date') !== -1, `U4.a2 [${lang}] …and the day is a named difference`);
+      const ap = renderToStaticMarkup(createElement(IV.default, { pending: apartPend, settled: {}, onConfirm: () => {} }));
+      ok(ap.includes(L.dupApart('same')), `U4.a3 [${lang}] the pair card says «one day apart» in words`);
+      // Card 2nd, cash 3rd, card 4th: two pairs share the cash row. Removed in the first,
+      // the second pair must not offer it again as if it were still there (Fable, 2026-12-13).
+      const chain = [{ ...apartPend[0], match: { ...apartPend[0].match, method: 'Visa' } }, { ...apartPend[0], rowHint: 15, match: { ...apartPend[0].match, date: '3/8/2026', method: 'Cash' } },
+        { ...apartPend[1], rowHint: 23, match: { ...apartPend[1].match, date: '4/8/2026' } }];
+      const cp = IV.pairsFrom(chain).pairs;
+      eq(cp.length, 2, `U4.a4 [${lang}] the chain is two pairs`);
+      const cashKey = cardKey(chain[1]);
+      const after = renderToStaticMarkup(createElement(IV.default, { pending: chain, settled: {}, onConfirm: () => {},
+        build: { actions: ['remove_entry'] },
+        initialPairOutcomes: { [cp[0].key]: { status: 'done', removedKey: cashKey, removedIdx: cp[0].items.indexOf(chain[1]) } } }));
+      eq(count(text(after), L.dupApart('same')), 1, `U4.a5 [${lang}] after the shared row is removed, only the pair that removed it remains on screen`);
+
       const diffs = IV.pairDiffs(pendPair()[0].match, pendPair()[1].match);
       ok(Array.isArray(diffs) && diffs.indexOf('method') !== -1,
         `U4.p10 [${lang}] the differing field is NAMED — method here, which is what the card makes prominent`);
@@ -312,14 +332,15 @@ async function sweep(lang, L) {
         `U4.r21 [${lang}] …with no remove buttons — an arbitrary pair inside a trio would be a guess`);
     }
 
-    // ——— the ordinary Inbox is silent.
+    // ——— the ordinary Inbox is silent. Re-cut 2026-12-13 (audit item b): cash 3/8 + Visa 4/8
+    // is now a one-day-apart pair by ruling, so the silent case is two days apart.
     {
       const html = render({
-        pending: [pendPair()[0], { ...pendPair()[1], match: { ...pendPair()[1].match, date: '4/8/2026' } }],
+        pending: [pendPair()[0], { ...pendPair()[1], match: { ...pendPair()[1].match, date: '5/8/2026' } }],
         build: { actions: ['remove_entry'] },
       });
       ok(!text(html).includes(kw(L, 'dupPairTitle') || '∅'),
-        `U4.r22 [${lang}] different days raise nothing — the ordinary case is silence`);
+        `U4.r22 [${lang}] days two apart raise nothing — the ordinary case is silence`);
     }
 
     // ——— the wire seam.

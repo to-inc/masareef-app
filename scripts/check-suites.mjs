@@ -272,7 +272,13 @@ import { dirname, join } from 'node:path';
 // (needsYouStuck became a counted function).
 // 7657 on 2026-12-13: +2 tier-3 — ruled: a hidden card with the bank line comes back once a week while the silence lasts.
 // 7659: +2 tier-3 (Fable): the daily lowering keeps the weekly mark; a previous-build mark never sticks hidden.
-const EXPECTED_ASSERTIONS = 7659;
+// 7699 on 2026-12-13 (audit item b, look-alikes one day apart): +22 duplicates (APART.1–19, KEEP.A1–3),
+// +3 book (the card says «One day apart», shows both days, two cash coffees stay silent),
+// +6 u4 (an apart pending pair is one pair, its day is a named difference, the card says so; ×2 locales),
+// +9 i18n (dupApart, a new counted function).
+// 7707: +8 (Fable audit): +4 duplicates (same Visa text two days is silent, 31 Feb, New Year, a pair's key survives
+// an unrelated row), +4 u4 (a chain is two pairs; a shared row removed in one pair leaves the other; ×2 locales).
+const EXPECTED_ASSERTIONS = 7707;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

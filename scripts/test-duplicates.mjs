@@ -197,6 +197,65 @@ const row = (date, description, amount, currency = 'EGP', method = 'Cash') =>
   delete globalThis.localStorage;
 }
 
+/* ——— 2026-12-13 audit item b: the same purchase logged ONE DAY APART ——— */
+{
+  // His voice entry on the 9th, the Banque Misr text for it dated the 8th.
+  const voice = row('9/12/2026', 'shop', 178, 'EGP', 'Cash');
+  const bank = row('8/12/2026', 'Spinneys', 178, 'EGP', 'Visa');
+  const r = findLookalikes([voice, bank]);
+  eq(r.groups.length, 1, 'APART.1 a cash entry and a Visa row of the same money one day apart are ONE look-alike');
+  eq(r.groups[0].apart, 1, 'APART.2 …marked as one day apart, so the card says so');
+  eq(r.groups[0].rows.map((x) => x.at).join(), '1,0', 'APART.3 …earlier day first, each with its place in the list');
+  eq(r.groups[0].tier, 'different', 'APART.4 …and the words are compared the same way as on one day');
+  eq(findLookalikes([voice, row('10/12/2026', 'shop', 178)]).groups.length, 0,
+    'APART.5 two CASH rows on consecutive days stay silent — two coffees on two days are two coffees');
+  eq(findLookalikes([bank, row('9/12/2026', 'shop', 178, 'EGP', 'Visa')]).groups.length, 1,
+    'APART.6 two Visa rows one day apart with different words pair (his own entry marked Visa beside the bank text)');
+  eq(findLookalikes([row('8/12/2026', 'Metro', 20, 'EGP', 'Visa'), row('9/12/2026', 'Metro', 20, 'EGP', 'Visa')]).groups.length, 0,
+    'APART.6b the same Visa text on two days is a habit, not a double entry — no daily nag');
+  eq(findLookalikes([bank, row('10/12/2026', 'shop', 178)]).groups.length, 0, 'APART.7 two days apart is not one day apart');
+  eq(findLookalikes([bank, row('9/12/2026', 'shop', 178, 'EUR')]).groups.length, 0, 'APART.8 another currency never pairs');
+  eq(findLookalikes([bank, row('9/12/2026', 'shop', 179)]).groups.length, 0, 'APART.9 another amount never pairs');
+  eq(findLookalikes([row('31/10/2026', 'Uber', 90, 'EGP', 'Visa'), row('1/11/2026', 'Uber', 90)]).groups.length, 1,
+    'APART.10 31 Oct and 1 Nov are one day apart — calendar days, not day numbers');
+  eq(findLookalikes([row('28/2/2026', 'Uber', 90, 'EGP', 'Visa'), row('1/3/2026', 'Uber', 90)]).groups.length, 1,
+    'APART.11 …and 28 Feb to 1 Mar in a non-leap year too');
+  eq(findLookalikes([row('9/12/2026', 'Uber', 90, 'EGP', 'Visa'), row('undated', 'Uber', 90)]).groups.length, 0,
+    'APART.12 an unreadable date is never "one day" from anything');
+  // The same-day groups keep their meaning and come first.
+  const mixed = findLookalikes([bank, voice, row('3/12/2026', 'Cafe', 40), row('3/12/2026', 'Cafe', 40)]);
+  eq(mixed.groups.map((g) => !!g.apart).join(), 'false,true', 'APART.13 same-day groups first; one day apart is the weaker evidence');
+  eq(mixed.groups[0].key, bookKey(row('3/12/2026', 'Cafe', 40)), 'APART.14 the same-day key is unchanged (batch keeps its own twinKey meaning)');
+  eq(twinKey({ date: '8/12/2026', amount: 178, currency: 'EGP' }) === twinKey({ date: '9/12/2026', amount: 178, currency: 'EGP' }), false,
+    'APART.15 batchDraft\'s twinKey still keys by day — the batch screen\'s "same row twice" is untouched');
+  // Visa 8th, cash 9th, Visa 10th: two pairs, three rows — the card counts rows, not appearances.
+  const chain = findLookalikes([bank, voice, row('10/12/2026', 'Spinneys', 178, 'EGP', 'Visa')]);
+  eq(chain.groups.length, 2, 'APART.16 a row between two card rows sits in both pairs — which two are one purchase is his call');
+  eq(lookalikeCounts(chain).rows, 3, 'APART.17 …and the title counts three rows, not four');
+  eq(new Set(chain.groups.map((g) => g.key)).size, 2, 'APART.18 each pair has its own key (remove state is kept per pair)');
+  eq(findLookalikes([row('31/2/2026', 'Uber', 90, 'EGP', 'Visa'), row('4/3/2026', 'Uber', 90)]).groups.length, 0,
+    'APART.20 an impossible date (31 Feb) is no day, so it is one day from nothing');
+  eq(findLookalikes([row('31/12/2026', 'Uber', 90, 'EGP', 'Visa'), row('1/1/2027', 'Uber', 90)]).groups.length, 1,
+    'APART.21 New Year\'s Eve and New Year\'s Day are one day apart');
+  const k1 = findLookalikes([bank, voice]).groups[0].key;
+  const k2 = findLookalikes([row('1/12/2026', 'Bakery', 12), bank, voice]).groups[0].key;
+  eq(k1, k2, 'APART.22 an unrelated row arriving in front does not rename the pair (Inbox outcomes are keyed by it)');
+  eq(findLookalikes([voice, bank, { ...voice }]).groups.filter((g) => g.apart).length, 2,
+    'APART.19 two identical cash rows beside one Visa row: both pairs show, beside their same-day group');
+}
+/* ——— «Keep this» on a one-day-apart pair: kept stays kept ——— */
+{
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const rows = [row('9/12/2026', 'shop', 178), row('8/12/2026', 'Spinneys', 178, 'EGP', 'Visa')];
+  eq(withoutKept(findLA(rows), loadKept()).groups.length, 1, 'KEEP.A1 before: the one-day-apart pair asks');
+  keepRow(rows[1]);
+  eq(withoutKept(findLA(rows), loadKept()).groups.length, 0, 'KEEP.A2 «Keep this» on the card row clears the pair');
+  eq(withoutKept(findLA(rows.map((x) => ({ ...x }))), loadKept()).groups.length, 0,
+    'KEEP.A3 …and it stays cleared on the next read (a fresh copy of the same rows)');
+  delete globalThis.localStorage;
+}
+
 const report = failures.length
   ? `❌ ${failures.length} / ${pass + failures.length} duplicate checks failed:\n  - ${failures.join('\n  - ')}`
   : `✅ all ${pass} duplicate checks passed`;

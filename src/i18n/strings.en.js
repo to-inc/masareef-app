@@ -344,7 +344,7 @@ export const EN = {
   rowsLoading: 'Reading the month from your book…',
   rowsLoadFailed: 'Could not read this month right now — pull refresh to try again.',
   dupTitle: (n) => `${n} rows might be the same expense twice`,
-  dupBody: 'Same day, same amount, same currency. That happens for real — two coffees in one day are two coffees — so this only points, it never decides.',
+  dupBody: 'Same amount and currency on the same day, or one day apart when one of them is a card payment. Two real purchases can look like this — two coffees are two coffees — so this only points, it never decides.',
   dupTier: (t) => ({
     same: 'Same description',
     similar: 'Nearly the same description',
@@ -352,6 +352,8 @@ export const EN = {
   }[t] || null),
   dupUnpriced: (n) => `${n} ${n === 1 ? 'row has' : 'rows have'} no amount, so ${n === 1 ? 'it was' : 'they were'} not compared.`,
   dupOdd: '(different description)',
+  // A bank text and his own entry for one purchase can land on two days.
+  dupApart: (t) => ['One day apart', { same: 'same description', similar: 'nearly the same description', different: 'different descriptions' }[t]].filter(Boolean).join(' · '),
   rangeShowAll: (w) => `${w} · Show the whole year ✕`,
   rangeShowWeek: (d) => `${d} · Show the whole week ✕`,
   dupNoDescription: '(no description)',

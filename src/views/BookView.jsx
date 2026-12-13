@@ -1523,7 +1523,7 @@ function Lookalikes({ rows, sheetUrl, onPick = null, onRemove = null, canKeepOnS
           {/* The tier is stated in words — a percentage would invite him to
               trust a number this has no basis to produce. */}
           <div style={{ color: C.muted, fontSize: TYPE.label, fontWeight: 700 }}>
-            {S.dupTier(g.tier)}
+            {g.apart ? S.dupApart(g.tier) : S.dupTier(g.tier)}
           </div>
           {g.rows.map((r, i) => {
             // A row that resembles NONE of its group-mates shares only the day and the
@@ -1543,6 +1543,8 @@ function Lookalikes({ rows, sheetUrl, onPick = null, onRemove = null, canKeepOnS
                 <span style={{ color: odd ? C.muted : C.ink, fontSize: TYPE.label, ...ISOLATE }}>
                   {r.description || S.dupNoDescription}
                   {odd && <span style={{ color: C.muted }}>{' '}{S.dupOdd}</span>}
+                  {/* One day apart: which day each one is on is the whole question. */}
+                  {g.apart && <span data-dup-day style={{ display: 'block', color: C.muted, ...LATIN }}>{`${r.date} · ${r.method === 'Visa' ? S.metricVisa : S.metricCash}`}</span>}
                 </span>
                 <span style={{ color: C.ink, fontSize: TYPE.label, fontWeight: 700, whiteSpace: 'nowrap', ...NUMERALS, ...LATIN }}>
                   {r.amount == null ? '—' : `${money2(r.amount)} ${unitFor(r.currency || HOME_CURRENCY)}`}

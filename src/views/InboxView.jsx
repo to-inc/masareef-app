@@ -65,7 +65,7 @@ export function pairsFrom(pending) {
   const bigGroups = [];
   for (const g of report.groups) {
     const items = g.rows.map((r) => list[r.at]);
-    if (g.rows.length === 2) pairs.push({ key: g.key, tier: g.tier, items });
+    if (g.rows.length === 2) pairs.push({ key: g.key, tier: g.tier, items, apart: g.apart || 0 });
     else bigGroups.push({ key: g.key, tier: g.tier, count: g.rows.length, items });
   }
   return { pairs, bigGroups, unpriced: report.unpriced };
@@ -73,15 +73,16 @@ export function pairsFrom(pending) {
 
 /**
  * Which fields DIFFER between the two rows — the card makes exactly these
- * prominent, because the difference is what the decision turns on. Amount,
- * currency and day are equal by the detector's own key, so what can differ is
- * method, the words, and the category.
+ * prominent, because the difference is what the decision turns on. Amount
+ * and currency are equal by the detector's own key; the day differs only in a
+ * one-day-apart pair; so what can differ is the day, method, words, category.
  */
 export function pairDiffs(a, b) {
   const x = a || {};
   const y = b || {};
   const fold = (s) => String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
   const out = [];
+  if (String(x.date || '').trim() !== String(y.date || '').trim()) out.push('date');
   if ((x.method === 'Visa' ? 'Visa' : 'Cash') !== (y.method === 'Visa' ? 'Visa' : 'Cash')) out.push('method');
   if (fold(x.description) !== fold(y.description)) out.push('description');
   if (fold(x.category) !== fold(y.category)) out.push('category');
@@ -146,6 +147,11 @@ export default function InboxView({
       .map((o) => o.removedKey),
   );
   const rows = reconcile(pending, settled).filter((r) => !removedKeys.has(r.key) && !removedHere.has(r.key));
+  // A row can sit in two one-day-apart pairs. Once it is removed in one, the other pair
+  // would offer it again as if it were still there — so that pair leaves the screen
+  // (audit 2026-12-13). A pair with an outcome of its own stays, to show what happened.
+  const livePairs = dup.pairs.filter((pair) => pairOutcomes[pair.key]
+    || !pair.items.some((it) => it && (removedKeys.has(cardKey(it)) || removedHere.has(cardKey(it)))));
 
   const canRemove = supportsAction(build, 'remove_entry');
   const resolvePair = async (pair, removeIdx) => {
@@ -231,10 +237,10 @@ export default function InboxView({
   return (
     <div>
       <PhotosBar jobs={photos} onOpen={onOpenPhoto} open={photosOpen} onToggle={onPhotosToggle} showEmpty={photosAsked} />
-      {(dup.pairs.length > 0 || dup.bigGroups.length > 0) && (
+      {(livePairs.length > 0 || dup.bigGroups.length > 0) && (
         <div style={{ marginBottom: 6 }}>
           <SectionLabel>{S.dupPairTitle}</SectionLabel>
-          {dup.pairs.map((pair) => (
+          {livePairs.map((pair) => (
             <PairCard
               key={pair.key}
               pair={pair}
@@ -430,7 +436,7 @@ function PairCard({ pair, outcome, canRemove, onRemove }) {
             chips' own skins (mist vs sand) already set the pair apart. */}
         <div style={{ fontSize: TYPE.caption, color: C.muted, marginTop: 4, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Chip kind={m.method} small label={m.method === 'Visa' ? S.metricVisa : S.metricCash} />
-          <span style={LATIN}>{m.date}</span>
+          <span style={{ ...LATIN, fontWeight: diffs.indexOf('date') !== -1 ? 800 : 400, color: diffs.indexOf('date') !== -1 ? C.ink : undefined }}>{m.date}</span>
         </div>
         {removedThis && (
           <div style={{ fontSize: TYPE.label, color: C.muted, marginTop: 6 }}>{S.dupPairRemoved}</div>
@@ -461,7 +467,7 @@ function PairCard({ pair, outcome, canRemove, onRemove }) {
     }}>
       {/* The tier in words — a percentage would invite trust the detector
           has no basis to produce (state/duplicates.js's own law). */}
-      <div style={{ color: C.muted, fontSize: TYPE.label, fontWeight: 700 }}>{S.dupTier(pair.tier)}</div>
+      <div style={{ color: C.muted, fontSize: TYPE.label, fontWeight: 700 }}>{pair.apart ? S.dupApart(pair.tier) : S.dupTier(pair.tier)}</div>
       <div style={{ color: C.ink, fontSize: TYPE.label, marginTop: 4, lineHeight: 1.55 }}>{S.dupPairBody}</div>
       {rowPanel(a, 0)}
       {rowPanel(b, 1)}
