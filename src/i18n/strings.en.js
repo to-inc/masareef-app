@@ -447,6 +447,9 @@ export const EN = {
   batchExpired: 'This photo has gone stale — take it again and we will restore your choices',
   batchResnap: 'Photograph it again',
   batchDiscardShort: 'Discard',
+  batchDiscarded: 'Review discarded',
+  batchUndo: 'Undo',
+  batchDiscardedLong: (n) => (n ? `This review and its ${n === 1 ? 'photo are' : `${n} photos are`} discarded` : null),
   batchDiscard: 'Discard this review',
   /**
    * LEAVING AND DISCARDING ARE DIFFERENT ACTS, and one button used to do both.

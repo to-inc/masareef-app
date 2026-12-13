@@ -108,6 +108,9 @@ export const CASH_QUICK = [
 
 export const UNKNOWN_CATEGORY = '❓';
 
+/** v4 P5 (R19): the undo window — six seconds, everywhere an Undo is offered. */
+export const UNDO_MS = 6000;
+
 // (CAPTAIN_INITIALS moved to i18n/ with D16b — it renders per language.)
 
 /**

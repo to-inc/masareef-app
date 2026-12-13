@@ -456,6 +456,10 @@ export const AR = {
   batchExpired: 'الصورة عدى عليها وقت — صوّرها تاني وهنرجّع اللي اخترته',
   batchResnap: 'صوّرها تاني',
   batchDiscardShort: 'امسح',
+  batchDiscarded: 'المراجعة اتمسحت',
+  // «رجوع» (S.undo) under «اتمسحت» reads as «go back» — this one says what it brings back.
+  batchUndo: 'رجّع المراجعة',
+  batchDiscardedLong: (n) => (!n ? null : n === 1 ? 'المراجعة وصورتها اتمسحوا' : 'المراجعة وصورها اتمسحوا'),
   batchDiscard: 'امسح المراجعة',
   /**
    * «سيبها» و«امسحها» فعلين مختلفين، وكان زرار واحد بيعملهم الاتنين: بعد

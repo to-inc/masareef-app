@@ -163,6 +163,10 @@ textarea {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
   animation: sheen calc(var(--dur-draw) * 2.2) var(--ease-settle) 600ms 1 backwards; }
 
+/* 7 · Undo in place (2026-11-01): the ring empties over the six seconds he has (2π·9 ≈ 56.55). */
+@keyframes undo-ring { to { stroke-dashoffset: 56.55; } }
+.undo-ring { stroke-dasharray: 56.55; animation: undo-ring 6s linear forwards; }
+
 @media (prefers-reduced-motion: reduce) {
   /* The reading bar still fills, without the glide. */
   .read-bar { transition: none !important; }
@@ -171,6 +175,7 @@ textarea {
   .fill-in,
   .row-land,
   .read-bar::after,
+  .undo-ring,
   .pulse,
   .card-in,
   .view-in,

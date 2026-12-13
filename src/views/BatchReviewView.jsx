@@ -9,6 +9,8 @@ import { isoToDmy, dmyToIso, cairoParts } from '../lib/dates.js';
 import { LATIN, ISOLATE, DateField, CameraIcon } from '../components/Primitives.jsx';
 import PhotoPeek from '../components/PhotoPeek.jsx';
 import ActionStrip, { StripButton } from '../components/ActionStrip.jsx';
+import { UndoPill } from '../components/UndoInPlace.jsx';
+import { UNDO_MS } from '../lib/constants.js';
 import * as receiptQueue from '../state/receiptQueue.js';
 import EditSheet from './EditSheet.jsx';
 import { fetchEntries, fixCategory } from '../api/index.js';
@@ -119,6 +121,55 @@ export default function BatchReviewView({
   const [overridden, setOverridden] = useState(saved.overridden);
   useEffect(() => { saveBatchUi({ ticks, edits, overridden }); }, [ticks, edits, overridden]);
 
+  /**
+   * DISCARD WAITS SIX SECONDS, WITH ITS UNDO ON THE CARD (Undo design B, Tarek
+   * 2026-11-01; ported 2026-12-13, design A). The review stays, faded, under a
+   * «Review discarded» card; nothing is cleared until the ring runs out, then he
+   * goes back where he opened the photo. If he leaves first (←, a tab), the review
+   * still goes — he asked, and a half-discarded review is the worse surprise — but
+   * `stay` means he is never moved from where he went. «Done — back to the book»
+   * (onDiscard('book')) clears nothing he still needs and stays immediate.
+   */
+  const [discarding, setDiscarding] = useState(false);
+  const pendingDiscard = useRef(false);
+  const discardNow = useRef(onDiscard);
+  discardNow.current = onDiscard;
+  const cardRef = useRef(null);
+  useEffect(() => {
+    if (!discarding) return undefined;
+    // The bottom Discard sits under 30 rows: bring the card and its Undo to him, and give
+    // the Undo the focus the now-inert Discard button just lost (Fable audit, 2026-12-13).
+    const card = cardRef.current;
+    if (card) {
+      if (card.scrollIntoView) card.scrollIntoView({ block: 'center' });
+      const undo = card.querySelector('button');
+      if (undo) undo.focus({ preventScroll: true });
+    }
+    const commit = (dest) => { if (pendingDiscard.current) { pendingDiscard.current = false; discardNow.current(dest); } };
+    const t = setTimeout(() => commit(), UNDO_MS);
+    // He closes the app inside the six seconds: a killed page runs no timer, so do it now —
+    // he asked, and «not logged yet» must not greet him tomorrow for a review he threw away.
+    const away = () => { if (document.visibilityState === 'hidden') commit(); };
+    window.addEventListener('pagehide', away);
+    document.addEventListener('visibilitychange', away);
+    return () => {
+      clearTimeout(t); window.removeEventListener('pagehide', away); document.removeEventListener('visibilitychange', away);
+      commit('stay');
+    };
+  }, [discarding]);
+  const discard = () => { setEditing(null); pendingDiscard.current = true; setDiscarding(true); };
+  const undoDiscard = () => { pendingDiscard.current = false; setDiscarding(false); };
+  const discardedCard = discarding && (
+    <div ref={cardRef} role="status" aria-live="polite" data-batch-discarded
+      style={{ ...glass('card'), minHeight: 150, padding: 18, marginBottom: 14,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, textAlign: 'center' }}>
+      <div style={{ fontSize: TYPE.body, fontWeight: 700, color: C.ink }}>{S.batchDiscarded}</div>
+      {/* `held`, not `photos`: every photo the phone holds for it goes, PDFs included. */}
+      {S.batchDiscardedLong(held) && <div style={{ fontSize: TYPE.label, color: C.muted }}>{S.batchDiscardedLong(held)}</div>}
+      <div style={{ marginTop: 6 }}><UndoPill onUndo={undoDiscard} label={S.batchUndo} attrs={{ 'data-batch-undo': '' }} /></div>
+    </div>
+  );
+
   const settled = !!results;
   // `overridden` rides into the wire as `dupAck` — without it the override
   // button was a pixel that changed nothing: the server refuses a book
@@ -190,7 +241,7 @@ export default function BatchReviewView({
     setTicks(next);
   };
 
-  if (expired) return <Expired onResnap={onResnap} onDiscard={onDiscard} busy={busy} />;
+  if (expired) return discardedCard || <Expired onResnap={onResnap} onDiscard={discard} busy={busy} />;
 
   // Day sections, in the merged order — never re-sorted after confirm.
   const days = [];
@@ -202,6 +253,9 @@ export default function BatchReviewView({
 
   return (
     <div>
+      {discardedCard}
+      {/* While a discard waits, the review shows faded under its card and takes no taps. */}
+      <div aria-hidden={discarding || undefined} inert={discarding ? '' : undefined} style={discarding ? { opacity: 0.35, pointerEvents: 'none' } : undefined}>
       {/* G06 (v4 tokens): the statement's total and select/clear on ONE glass card. */}
       <div style={{ ...glass('card'), padding: '18px 14px 14px', marginBottom: 14 }}>
       <div style={{ textAlign: 'center', padding: settled ? 0 : '0 0 12px' }}>
@@ -251,7 +305,7 @@ export default function BatchReviewView({
             render: (it) => <PhotoPeek key={p.hash} base64={p.base64} trigger={(open) => <StripButton item={{ ...it, onTap: open, attrs: { 'data-photo-peek': '' } }} />} /> };
         }),
         onReread && held > 0 && { key: 'reread', icon: 'again', label: S.photoReadAgain, aria: S.batchReread, disabled: busy, onTap: onReread, attrs: { 'data-batch-reread': '' } },
-        { key: 'discard', icon: 'trash', label: S.batchDiscardShort, aria: S.batchDiscard, tone: 'muted', sep: true, disabled: busy, onTap: onDiscard, attrs: { 'data-batch-discard-top': '' } },
+        { key: 'discard', icon: 'trash', label: S.batchDiscardShort, aria: S.batchDiscard, tone: 'muted', sep: true, disabled: busy || discarding, onTap: discard, attrs: { 'data-batch-discard-top': '' } },
       ]} />
 
       {!settled && (
@@ -403,7 +457,7 @@ export default function BatchReviewView({
           */}
         {(!settled || outstanding > 0) && (
           <button
-            className="catchip" onClick={onDiscard}
+            className="catchip" onClick={discard} disabled={busy} data-batch-discard-bottom
             style={{
               marginTop: 10, width: '100%', minHeight: TAP, borderRadius: RADIUS.row,
               ...glass('chip'), borderRadius: RADIUS.row,
@@ -423,6 +477,7 @@ export default function BatchReviewView({
           onRemoved={() => { if (onEntryChanged) onEntryChanged(editing.key, null); setEditing(null); }}
         />
       )}
+      </div>
     </div>
   );
 }

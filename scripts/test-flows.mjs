@@ -343,7 +343,16 @@ try {
     await clickText(page, /^Book$/); await page.waitForTimeout(700);
     const waitingBefore = await page.evaluate(() => /(\d+) expenses not logged yet/.exec(document.body.innerText)?.[1] || '0');
     await clickText(page, /not logged yet/); await page.waitForTimeout(1000);
-    await clickText(page, /^Discard/); await page.waitForTimeout(900);
+    // Discard waits out its six-second Undo (design B, 2026-11-01; ported 2026-12-13) before it clears anything,
+    // then goes back where the review was opened — here, the Book.
+    // The BOTTOM Discard, under 30 rows: the card and its Undo must come to him (Fable audit 2026-12-13).
+    await page.click('[data-batch-discard-bottom]'); await page.waitForTimeout(2500);
+    const mid = await page.evaluate(() => { const u = document.querySelector('[data-batch-undo]'), b = u && u.getBoundingClientRect();
+      return { undoOnScreen: !!b && b.top >= 0 && b.bottom <= innerHeight, focused: document.activeElement === u,
+        draft: localStorage.getItem('masareef.batchDraft.v1') !== null, review: !!document.querySelector('[data-batch-discarded]') }; });
+    await page.waitForFunction(() => document.querySelector('nav button[aria-current="page"]')?.getAttribute('aria-label') === 'Book', null, { timeout: 9000 }).catch(() => {});
+    await page.waitForTimeout(300);
+    const landed = await page.evaluate(() => document.querySelector('nav button[aria-current="page"]')?.getAttribute('aria-label'));
     const state = async () => page.evaluate(async () => {
       const q = await import('/masareef/src/state/receiptQueue.js');
       const badge = document.querySelector('[data-photos-shortcut]')?.getAttribute('aria-label') || '';
@@ -353,6 +362,9 @@ try {
     await page.reload(); await page.waitForTimeout(1500);
     await clickText(page, /^Book$/); await page.waitForTimeout(700);
     const reloaded = await state();
+    ok(mid.undoOnScreen && mid.focused && mid.draft && mid.review,
+      `F8.wait the bottom Discard brings «Review discarded» and its Undo on screen, focused, and clears nothing yet — ${JSON.stringify(mid)}`);
+    ok(landed === 'Book', `F8.back after its six seconds, Discard goes back to where the review was opened (the Book) — ${landed}`);
     ok(draftJobs === 5 && waitingBefore === '30', `F8.setup a review built from 5 statement photos waits with 30 rows — ${draftJobs} photos · ${waitingBefore} rows`);
     ok(after.draft === null && after.queue === 0 && !/·/.test(after.badge) && !after.waiting,
       `F8.clear one Discard removes the draft AND its photos: no badge, no «not logged yet» — ${JSON.stringify(after)}`);
@@ -418,9 +430,21 @@ try {
     }
     // the top Discard clears a review and its photos too
     await seed(); await page.waitForTimeout(300); await openAll();
-    await page.click('[data-batch-discard-top]'); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => localStorage.getItem('masareef.batchDraft.v1')) === null && (await jobsNow()).length === 0,
-      `F9.discard the top Discard clears the review and its photos — ${JSON.stringify(await jobsNow())}`);
+    await page.click('[data-batch-discard-top]'); await page.waitForTimeout(400);
+    const waiting = await page.evaluate(() => ({ card: !!document.querySelector('[data-batch-discarded]'), draft: localStorage.getItem('masareef.batchDraft.v1') !== null,
+      undo: (document.querySelector('[data-batch-undo]')?.getBoundingClientRect().height || 0) >= 48 }));
+    ok(waiting.card && waiting.draft && waiting.undo && (await jobsNow()).length === 2,
+      `F9.wait Discard shows «Review discarded» with a 48pt Undo on the card, and clears nothing yet — ${JSON.stringify(waiting)}`);
+    await page.click('[data-batch-undo]'); await page.waitForTimeout(300);
+    ok(!(await page.$('[data-batch-discarded]')) && !!(await page.$('[data-batch-discard-top]')) && (await jobsNow()).length === 2,
+      'F9.keep Undo brings the review back as it was, photos and all');
+    // Leaving inside the six seconds still discards — but he stays where he went (never moved 6 s late).
+    // He leaves to the BOOK: the review was opened from To review, so landing there would mean he was moved.
+    await page.click('[data-batch-discard-top]'); await page.waitForTimeout(300);
+    await clickText(page, /^Book$/); await page.waitForTimeout(6800);
+    const stayed = await page.evaluate(() => document.querySelector('nav button[aria-current="page"]')?.getAttribute('aria-label'));
+    ok(stayed === 'Book' && await page.evaluate(() => localStorage.getItem('masareef.batchDraft.v1')) === null && (await jobsNow()).length === 0,
+      `F9.discard leaving during the six seconds still clears the review and its photos, and leaves him where he went (the Book) — ${stayed} · ${JSON.stringify(await jobsNow())}`);
     ok(errors.length === 0, `F9.clean no script errors ${errors.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }

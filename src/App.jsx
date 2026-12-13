@@ -20,9 +20,8 @@ import {
 } from './state/inboxOutcomes.js';
 import { confirmPayload, refileItem, editPayload } from './state/fixPayload.js';
 import { DEFAULT_METHOD, manualPayload } from './state/entryPayload.js';
+import { UNDO_MS } from './lib/constants.js';
 
-/** v4 P5 (R19): the undo window — the outbox holds a new entry this long before sending it. */
-const UNDO_MS = 6000;
 
 // R10: the display settings live on the page root; apply the saved ones before first paint.
 applyDisplay(getDisplay());
@@ -473,6 +472,9 @@ export default function App() {
     clearDraft();
     // The diary says how many photos went with it — a clear that left photos behind shows as removed < photos.
     receiptQueue.removeMany(hashes).then((removed) => { track('batch', { act: 'discard', photos: hashes.length, removed, left: loadDraft() ? 1 : 0 }); jobsChanged(); });
+    // `stay`: Discard's six seconds ran out after he had already left the review (2026-12-13).
+    // The review still goes — he asked — but he is never moved from where he went.
+    if (dest === 'stay') { setBatch({ jobs: [], settled: null }); setBatchExpired(false); setEntryMode((m) => (m === 'batch' ? 'keypad' : m)); return; }
     const to = captureBack(dest === 'book' ? 'book' : captureFrom.current);
     captureFrom.current = null;
     pushDetail(() => {

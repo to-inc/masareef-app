@@ -260,7 +260,10 @@ import { dirname, join } from 'node:path';
 // from source (+2), «already read → not shown» dropped with shouldShowLog's dead parameter (−1).
 // 7575 on 2026-12-13: +4, nothing vanished — test-inbox 178→182: an empty Photos card shows only when he opened it
 // (PH.1b), a busy list folds as before (PB.switch.busy), a list opened FOR him draws no empty card (PB.unasked ×2).
-const EXPECTED_ASSERTIONS = 7575;
+// 7595 on 2026-12-13: +20, nothing vanished — Discard waits six seconds with its Undo: +17 i18n (batchDiscarded,
+// batchDiscardedLong), +1 each from the per-file scanners on the new components/UndoInPlace.jsx (names, jsx-comments, A3 radius).
+// 7603 on 2026-12-13: +8 i18n (batchUndo — «رجوع» read as «go back» under «اتمسحت»; Fable audit of the discard wait).
+const EXPECTED_ASSERTIONS = 7603;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [
