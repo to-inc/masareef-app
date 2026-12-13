@@ -18,11 +18,12 @@ import { supportsAction, loadBuild } from '../state/capabilities.js';
 import { removeEntry } from '../api/index.js';
 import EditSheet from './EditSheet.jsx';
 import { jobLabel } from './ReceiptView.jsx';
-import { effectiveStage, jobMerchant } from '../state/receiptStages.js';
+import { effectiveStage } from '../state/receiptStages.js';
 import { photoNeedsHim } from '../state/needsYou.js';
 import { thumbUrl, revokeThumb } from '../lib/jobThumb.js';
 import PhotoActions from '../components/PhotoActions.jsx';
-import { cairoClock } from '../lib/dates.js';
+import { RemovedRow, usePhotoUndo, photoName } from '../components/UndoInPlace.jsx';
+import { withGhost } from '../state/photoUndo.js';
 import { getDisplayCurrency } from '../state/display.js';
 import { outcomeForRemove } from '../state/removeOutcome.js';
 
@@ -694,8 +695,12 @@ export function PhotosBar({ jobs = [], onOpen = null, initialOpen = false, open:
   const [ownOpen, setOwnOpen] = useState(initialOpen);
   const open = shellOpen === undefined ? ownOpen : shellOpen;
   const setOpen = (v) => (onToggle && shellOpen !== undefined ? onToggle() : setOwnOpen(v));
-  const list = jobs.filter((j) => j && j.stage !== 'dismissed');
-  const stages = list.map((j) => effectiveStage(j));
+  const live = jobs.filter((j) => j && j.stage !== 'dismissed');
+  // A photo just removed stays in its place, folded, with its Undo (design B, 2026-12-13).
+  const { job: removed } = usePhotoUndo();
+  // A dismissed photo was never on this list (it filters them out): no ghost for it — the bar covers it.
+  const list = withGhost(live, removed && removed.stage !== 'dismissed' ? removed : null);
+  const stages = live.map((j) => effectiveStage(j));
   const busy = stages.filter((st) => st === 'queued' || st === 'reading').length;
   const ready = stages.filter((st) => st === 'ready').length;
   // ONLY WHEN THERE ARE PHOTOS (Tarek, 2026-11-01, Calmer Screens idea 4; ported 2026-12-13):
@@ -714,13 +719,14 @@ export function PhotosBar({ jobs = [], onOpen = null, initialOpen = false, open:
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, color: C.ink, textAlign: 'start' }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontSize: TYPE.label, fontWeight: 700 }}>{busy ? S.photosBusyTitle(busy) : S.photosTitle}</span>
-          <span style={{ fontSize: TYPE.label, fontWeight: 500, color: C.muted }}>{list.length ? S.photosSummary(list.length, ready) : S.photosEmpty}</span>
+          <span style={{ fontSize: TYPE.label, fontWeight: 500, color: C.muted }}>{live.length ? S.photosSummary(live.length, ready) : S.photosEmpty}</span>
         </span>
         <span aria-hidden style={{ fontSize: TYPE.row, fontWeight: 700, color: C.muted }}>{open ? '⌄' : DIR === 'rtl' ? '‹' : '›'}</span>
       </button>
       {open && (
         <div data-photos-list style={{ borderTop: GLASS_DIVIDER, padding: '4px 16px' }}>
-          {list.length ? list.map((j, i) => <PhotoRow key={j.id} job={j} stage={stages[i]} onOpen={onOpen} />)
+          {list.length ? list.map((j) => (j === removed ? <RemovedRow key={j.id} job={j} />
+            : <PhotoRow key={j.id} job={j} stage={stages[live.indexOf(j)]} onOpen={onOpen} />))
             : <div style={{ fontSize: TYPE.label, color: C.muted, padding: '12px 0', lineHeight: 1.5 }}>{S.photosEmptyHow}</div>}
         </div>
       )}
@@ -737,8 +743,7 @@ function PhotoRow({ job, stage, onOpen }) {
     setThumb(url);
     return () => revokeThumb(url);
   }, [job.base64]);
-  const at = Number.isFinite(job.queuedAt) ? cairoClock(job.queuedAt) : null;
-  const name = jobMerchant(job) || (at ? S.jobPhotoAt(at) : S.jobPhoto);
+  const name = photoName(job);
   return (
     <div data-photo-row style={{ padding: '0 0 6px' }}>
     <button className="catchip" onClick={onOpen ? () => onOpen(job) : undefined} disabled={!onOpen}

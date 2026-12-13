@@ -240,6 +240,7 @@ export const EN = {
   photoCheck: 'Check',
   photoByHand: 'By hand',
   photoRemoved: 'Photo removed',
+  photoUndo: 'Undo',
   photoTryNow: 'Try now',
   photoRemove: 'Remove',
   batchReread: 'Read the photos again',

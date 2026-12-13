@@ -526,13 +526,32 @@ try {
     if (process.env.FLOW_SHOTS) await page.screenshot({ path: `${process.env.FLOW_SHOTS}/A-${lang}-${theme}.png` });
     ok(scan.bad.length === 0, `F11.${lang}.${theme}.read the strip reads in ${theme} — ${scan.measured} measured; ${scan.bad.slice(0, 3).join('; ')}`);
     if (lang === 'en' && theme === 'light') {
+      const ids = () => page.evaluate(async () => (await (await import('/masareef/src/state/receiptQueue.js')).all()).map((j) => `${j.id}:${j.stage}`));
       await page.click('[data-photos-list] [data-photo-row] [data-photo-remove]'); await page.waitForTimeout(400);
-      const toast = await page.evaluate(() => [...document.querySelectorAll('[role=status]')].map((e) => e.innerText).join(' | '));
-      const n1 = await page.evaluate(async () => (await (await import('/masareef/src/state/receiptQueue.js')).all()).length);
+      // UNDO RIGHT WHERE IT WAS (design B, ported 2026-12-13): the row folds in its own place — first, as a1 was —
+      // with a 48 pt Undo, and the bottom bar stands down.
+      const fold = await page.evaluate(() => {
+        const list = document.querySelector('[data-photos-list]'), kids = list ? [...list.children] : [];
+        const r = list && list.querySelector('[data-photo-removed]'), u = r && r.querySelector('[data-photo-undo]');
+        const bar = [...document.querySelectorAll('[role=status]')].filter((e) => !e.closest('[data-photos-list]')).some((e) => /Photo removed/.test(e.innerText));
+        return { inPlace: !!r && kids.indexOf(r) === 0, name: !!r && /Smartum/.test(r.innerText), undo: (u?.getBoundingClientRect().height || 0) >= 48, bar };
+      });
+      const n1 = (await ids()).length;
+      await page.click('[data-photo-undo]'); await page.waitForTimeout(500);
+      const back = await ids();
+      ok(fold.inPlace && fold.name && fold.undo && !fold.bar && n1 === 2 && back.includes('a1:ready') && back.length === 3 && !(await page.$('[data-photo-removed]')),
+        `F11.undo Remove folds the photo into one line where it was, naming it, with a 48 pt Undo and no bar at the bottom; Undo puts it back as it was — ${JSON.stringify(fold)} · ${n1} left · back ${JSON.stringify(back)}`);
+      // THE FALLBACK: remove, then fold the card — the folded row leaves the screen, so the bottom bar takes the Undo.
+      await page.click('[data-photos-list] [data-photo-row] [data-photo-remove]'); await page.waitForTimeout(400);
+      await page.click('[data-photos-bar] > button[aria-expanded="true"]'); await page.waitForTimeout(400);
+      const fb = await page.evaluate(() => [...document.querySelectorAll('[role=status]')].map((e) => e.innerText).join(' | '));
       await clickText(page, /^Undo$/); await page.waitForTimeout(500);
-      const back = await page.evaluate(async () => (await (await import('/masareef/src/state/receiptQueue.js')).all()).map((j) => `${j.id}:${j.stage}`));
-      ok(/Photo removed/.test(toast) && n1 === 2 && back.includes('a1:ready') && back.length === 3,
-        `F11.undo Remove takes the photo off and says «Photo removed · Undo»; Undo puts it back as it was — ${toast} · ${n1} left · back ${JSON.stringify(back)}`);
+      ok(/Photo removed/.test(fb) && (await ids()).length === 3,
+        `F11.fallback with the card folded, the bottom bar offers the Undo, and it brings the photo back — ${fb} · ${JSON.stringify(await ids())}`);
+      await page.click('[data-photos-bar] > button[aria-expanded="false"]'); await page.waitForTimeout(400);
+      await page.click('[data-photos-list] [data-photo-row] [data-photo-remove]'); await page.waitForTimeout(400);
+      await page.waitForSelector('[data-photo-removed]', { state: 'detached', timeout: 9000 }).catch(() => {});
+      ok((await ids()).length === 2 && !(await page.$('[data-photo-removed]')), `F11.gone after six seconds the folded line closes and the photo stays removed — ${JSON.stringify(await ids())}`);
       ok(errors.length === 0, `F11.clean no script errors ${errors.slice(0, 2).join(' | ')}`);
     }
     await page.evaluate(async () => { const q = await import('/masareef/src/state/receiptQueue.js'); for (const j of await q.all()) await q.remove(j.id); });

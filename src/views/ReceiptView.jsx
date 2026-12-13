@@ -21,6 +21,8 @@ import CategorySign from '../components/CategorySign.jsx';
 import CategoryShelves from '../components/CategoryShelves.jsx';
 import { describe, MEAL, MEETING } from '../state/people.js';
 import PhotoActions from '../components/PhotoActions.jsx';
+import { RemovedRow, usePhotoUndo } from '../components/UndoInPlace.jsx';
+import { withGhost } from '../state/photoUndo.js';
 import ActionStrip from '../components/ActionStrip.jsx';
 import { expectedReadMs } from '../state/readTimes.js';
 
@@ -936,19 +938,22 @@ export default function ReceiptView({
  * "waiting" would imply five failures; one line saying how many are held until
  * tomorrow is the truth, and it is a system working rather than breaking.
  */
-export function JobsList({ jobs, onReview, onRetry, onReread = onRetry, onCancel, onDebugLog, onManual = null }) {
+export function JobsList({ jobs: live, onReview, onRetry, onReread = onRetry, onCancel, onDebugLog, onManual = null }) {
+  // A photo just removed stays in its place, folded, with its Undo (design B, 2026-12-13).
+  const { job: removed } = usePhotoUndo();
+  const jobs = withGhost(live, removed);
   if (!jobs.length) return null;
-  const held = cappedCount(jobs);
+  const held = cappedCount(live);
   return (
     <div style={{ width: '100%', maxWidth: 340, marginTop: 14, textAlign: 'start' }}>
       {/* TYPE.label, not caption (design audit 2026-11-01): ruling 2 — «N waiting for tomorrow» is said only here. */}
       <div data-jobs-title style={{ fontSize: TYPE.label, fontWeight: 700, color: C.muted, marginBottom: 6 }}>
-        {S.jobsTitle(jobs.length)}
+        {live.length > 0 && S.jobsTitle(live.length)}
         {held > 0 && <span style={{ color: C.ink }}>{' · '}{S.jobsCapped(held)}</span>}
       </div>
-      {jobs.map((j) => (
-        <JobRow key={j.id} job={j} onReview={onReview} onRetry={onRetry} onReread={onReread} onCancel={onCancel} onDebugLog={onDebugLog} onManual={onManual} />
-      ))}
+      {jobs.map((j) => (j === removed
+        ? <RemovedRow key={j.id} job={j} />
+        : <JobRow key={j.id} job={j} onReview={onReview} onRetry={onRetry} onReread={onReread} onCancel={onCancel} onDebugLog={onDebugLog} onManual={onManual} />))}
     </div>
   );
 }

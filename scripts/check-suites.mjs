@@ -263,7 +263,10 @@ import { dirname, join } from 'node:path';
 // 7595 on 2026-12-13: +20, nothing vanished — Discard waits six seconds with its Undo: +17 i18n (batchDiscarded,
 // batchDiscardedLong), +1 each from the per-file scanners on the new components/UndoInPlace.jsx (names, jsx-comments, A3 radius).
 // 7603 on 2026-12-13: +8 i18n (batchUndo — «رجوع» read as «go back» under «اتمسحت»; Fable audit of the discard wait).
-const EXPECTED_ASSERTIONS = 7603;
+// 7609 on 2026-12-13: +6, nothing vanished — Undo in place for a removed photo: test-inbox 182→187 (withGhost by time ×4,
+// the folded row), +1 names scanner on the new state/photoUndo.js.
+// 7618 on 2026-12-13: +9 — Fable audit of Undo in place: +8 i18n (photoUndo «رجّع الصورة»), +1 test-inbox (no ghost for a dismissed photo).
+const EXPECTED_ASSERTIONS = 7618;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

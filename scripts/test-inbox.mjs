@@ -301,6 +301,23 @@ try {
     ok(order(['a', 'b', 'c'], ['a', 'b']) === 'cab', 'P6.3 skips queue up in the order he made them');
     ok(order(['b', 'c'], ['a', 'b']) === 'cb', 'P6.4 a skipped row he has since filed simply drops out — a skip never resurrects it'); }
 
+  // UNDO RIGHT WHERE IT WAS (Undo design B, ported 2026-12-13): a removed photo folds in its own place.
+  { const { withGhost } = await vite.ssrLoadModule('/src/state/photoUndo.js');
+    const a = { id: 1, queuedAt: 10 }, b = { id: 2, queuedAt: 20 }, c = { id: 3, queuedAt: 30 };
+    const ids = (l) => l.map((j) => j.id).join(',');
+    ok(ids(withGhost([a, c], b)) === '1,2,3', 'UN.place the removed photo comes back between the two it sat between, by the time it was taken');
+    ok(ids(withGhost([b, c], a)) === '1,2,3' && ids(withGhost([a, b], c)) === '1,2,3', 'UN.ends first and last keep their places too');
+    ok(ids(withGhost([a, c], null)) === '1,3' && ids(withGhost([a, b, c], b)) === '1,2,3', 'UN.only with nothing removed, or the photo already back, the list is untouched (no doubled row)');
+    ok(ids(withGhost([], b)) === '2', 'UN.last removing the last photo still leaves its Undo in the list');
+    {
+      // PhotosBar never ghosts a dismissed photo (it was never on its list) — pinned from source.
+      const src = await (await import('node:fs/promises')).readFile(new URL('../src/views/InboxView.jsx', import.meta.url), 'utf8');
+      ok(/withGhost\(live, removed && removed\.stage !== 'dismissed' \? removed : null\)/.test(src), 'UN.dismissed the Photos card never draws a dismissed photo as a folded row'); }
+    const { RemovedRow } = await vite.ssrLoadModule('/src/components/UndoInPlace.jsx');
+    const html = renderToStaticMarkup(createElement(RemovedRow, { job: { id: 9, queuedAt: 1791600000000, extraction: { ok: true, extraction: { merchant_display: 'Carrefour' } } } }));
+    ok(/data-photo-removed/.test(html) && /Carrefour/.test(html) && /data-photo-undo/.test(html) && /min-height:48px/.test(html) && /undo-ring/.test(html) && html.includes(AR.photoRemoved) && html.includes(AR.photoUndo) && /dir="auto"/.test(html),
+      'UN.row the folded row says «removed», names the photo, and carries a 48pt Undo with its countdown ring'); }
+
   const render = (pend, sett) =>
     renderToStaticMarkup(createElement(InboxView, { pending: pend, settled: sett, onConfirm: () => {} }));
   // The «Photos» bar shows when there are photos or he opened it (2026-12-13); these counts are about the CARD.

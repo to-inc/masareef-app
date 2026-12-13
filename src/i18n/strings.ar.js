@@ -245,6 +245,8 @@ export const AR = {
   photoCheck: 'راجعه',
   photoByHand: 'بإيدك',
   photoRemoved: 'الصورة اتشالت',
+  // «رجوع» (S.undo) under «اتشالت» reads as «go back» — this one says what it brings back.
+  photoUndo: 'رجّع الصورة',
   photoTryNow: 'جرّب',
   photoRemove: 'شيلها',
   batchReread: 'اقرأ الصور تاني',

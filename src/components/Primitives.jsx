@@ -346,7 +346,7 @@ export function UndoToast({ undo, onUndo }) {
       </span>
       <button onClick={onUndo}
         style={{ minHeight: TAP, padding: '0 18px', borderRadius: RADIUS.capsule, background: TOAST_ACTION_BG, color: C.onDark, fontSize: TYPE.body, fontWeight: 700 }}>
-        {S.undo}
+        {undo.undoLabel || S.undo}
       </button>
     </div>
   );
