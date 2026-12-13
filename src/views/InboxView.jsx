@@ -100,7 +100,7 @@ export default function InboxView({
   pending, settled = {}, onConfirm, onConfirmMany,
   // The header's photos switch: the «Photos» list's open state lives in the shell, so
   // the button and the list's own header always agree. Absent (suites), the list keeps its own.
-  photosOpen, onPhotosToggle,
+  photosOpen, onPhotosToggle, photosAsked = true,
   /**
    * U4 — the serving backend's advertisement (fail closed) and the pairs'
    * outcome seed, both in the house SSR pattern: props defaulting to the live
@@ -170,11 +170,11 @@ export default function InboxView({
   };
 
   if (rows.length === 0) {
-    // The «Photos» list stays on an empty To review too — the header's photos
+    // The «Photos» list can open on an empty To review too — the header's photos
     // button lands here, and it landed on nothing (Tarek's debug send, 2026-10-13).
     return (
       <div>
-      <PhotosBar jobs={photos} onOpen={onOpenPhoto} open={photosOpen} onToggle={onPhotosToggle} />
+      <PhotosBar jobs={photos} onOpen={onOpenPhoto} open={photosOpen} onToggle={onPhotosToggle} showEmpty={photosAsked} />
       {/* ONE QUEUE (design audit 2026-10-18, UX 4): «All logged» only when nothing
           needs him — a photo ready to check or one that could not be read does. */}
       {!photosNeedHim(photos) && (
@@ -229,7 +229,7 @@ export default function InboxView({
 
   return (
     <div>
-      <PhotosBar jobs={photos} onOpen={onOpenPhoto} open={photosOpen} onToggle={onPhotosToggle} />
+      <PhotosBar jobs={photos} onOpen={onOpenPhoto} open={photosOpen} onToggle={onPhotosToggle} showEmpty={photosAsked} />
       {(dup.pairs.length > 0 || dup.bigGroups.length > 0) && (
         <div style={{ marginBottom: 6 }}>
           <SectionLabel>{S.dupPairTitle}</SectionLabel>
@@ -690,16 +690,20 @@ export function PhotosShortcut({ jobs = [], onOpen, active = false }) {
 // One predicate, shared with the Book's «Needs you» card (state/needsYou.js).
 export const photosNeedHim = (jobs = []) => jobs.some(photoNeedsHim);
 
-export function PhotosBar({ jobs = [], onOpen = null, initialOpen = false, open: shellOpen, onToggle }) {
+export function PhotosBar({ jobs = [], onOpen = null, initialOpen = false, open: shellOpen, onToggle, showEmpty = true }) {
   const [ownOpen, setOwnOpen] = useState(initialOpen);
   const open = shellOpen === undefined ? ownOpen : shellOpen;
   const setOpen = (v) => (onToggle && shellOpen !== undefined ? onToggle() : setOwnOpen(v));
   const list = jobs.filter((j) => j && j.stage !== 'dismissed');
-  // ALWAYS THERE (Tarek, 2026-10-11: «I don't know where the button is»): it used to
-  // vanish whenever the queue emptied — exactly when he went looking for it.
   const stages = list.map((j) => effectiveStage(j));
   const busy = stages.filter((st) => st === 'queued' || st === 'reading').length;
   const ready = stages.filter((st) => st === 'ready').length;
+  // ONLY WHEN THERE ARE PHOTOS (Tarek, 2026-11-01, Calmer Screens idea 4; ported 2026-12-13):
+  // an empty card took the best spot on To review to say «nothing is being read». The
+  // 2026-10-11 need («I don't know where the button is») is kept by the header's photos
+  // button, which is always there: tapped, it opens this card, which then says so.
+  // `showEmpty` is false when the list was opened FOR him (a ← from his last saved photo).
+  if (!list.length && !(open && showEmpty)) return null;
   return (
     /* ONE card, not a card with a second card under it (Refactoring UI pass,
        2026-10-16): the list unfolds inside the same glass as its header,

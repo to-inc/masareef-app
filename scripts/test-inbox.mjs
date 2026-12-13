@@ -245,9 +245,12 @@ try {
   // ═══ 2026-10-10 — «Photos being processed»: a bar that opens into the queue.
   { const { PhotosBar } = mod;
     const job = (id, stage, extra = {}) => ({ id, stage, queuedAt: 1791600000000, ...extra });
-    // R0 re-cut 2026-10-11 (Tarek: «I don't know where the button is»): the bar is always there.
+    // Re-cut 2026-12-13 (leftover piece 3, Tarek's Calmer Screens idea 4): with no photos the card
+    // is not drawn — unless the header's photos button opened it; then it says so (the 2026-10-11 need).
     const none = renderToStaticMarkup(createElement(PhotosBar, { jobs: [job('d', 'dismissed')] }));
-    ok(none.includes(AR.photosEmpty), 'PH.1 nothing waiting — the bar still shows, and says so');
+    ok(none === '', 'PH.1 nothing waiting — no empty card takes the spot');
+    const asked = renderToStaticMarkup(createElement(PhotosBar, { jobs: [], initialOpen: true }));
+    ok(asked.includes(AR.photosEmpty) && asked.includes(AR.photosEmptyHow), 'PH.1b nothing waiting but the photos button opened it — the card shows, and says how to add one');
     const closed = renderToStaticMarkup(createElement(PhotosBar, { jobs: [job('a', 'reading'), job('b', 'queued')] }));
     ok(closed.includes(AR.photosBusyTitle(2)) && closed.includes('aria-expanded="false"'),
       'PH.2 two photos waiting — the bar says so, closed');
@@ -300,7 +303,7 @@ try {
 
   const render = (pend, sett) =>
     renderToStaticMarkup(createElement(InboxView, { pending: pend, settled: sett, onConfirm: () => {} }));
-  // The «Photos» bar is always on To review now (2026-10-11); these counts are about the CARD.
+  // The «Photos» bar shows when there are photos or he opened it (2026-12-13); these counts are about the CARD.
   const noBar = (html) => html.replace(/<div data-photos-bar[\s\S]*?<\/button>/, '');
   const buttons = (html) => (noBar(html).match(/<button/g) || []).length;
   const disabled = (html) => (html.match(/disabled=""/g) || []).length;
@@ -313,7 +316,14 @@ try {
       'PB.empty with nothing to review, the photos button still lands on the «Photos» list, unfolded, above «All logged»');
     // A SWITCH (2026-10-13: «when I tap it again, it switches off»): the shell owns the state.
     const closed = renderToStaticMarkup(createElement(InboxView, { pending: [], settled: {}, onConfirm: () => {}, photosOpen: false, onPhotosToggle: () => {} }));
-    ok(/aria-expanded="false"/.test(closed), 'PB.switch switched off, the same list is folded');
+    ok(!/data-photos-bar/.test(closed), 'PB.switch switched off with no photos, the empty card goes away (2026-12-13)');
+    const closedBusy = renderToStaticMarkup(createElement(InboxView, { pending: [], settled: {}, onConfirm: () => {}, photos: [{ id: 'p', stage: 'reading', queuedAt: 1791600000000 }], photosOpen: false, onPhotosToggle: () => {} }));
+    ok(/data-photos-bar/.test(closedBusy) && /aria-expanded="false"/.test(closedBusy), 'PB.switch.busy with a photo waiting, switched off is the same card, folded');
+    // A ← from his last saved photo reopens the list FOR him; empty, it must not bring the card back.
+    const unasked = renderToStaticMarkup(createElement(InboxView, { pending: [], settled: {}, onConfirm: () => {}, photosOpen: true, photosAsked: false, onPhotosToggle: () => {} }));
+    ok(!/data-photos-bar/.test(unasked), 'PB.unasked opened by navigation, not by him, an empty list draws no card');
+    const unaskedRows = renderToStaticMarkup(createElement(InboxView, { pending: [row('Aug', 14)], settled: {}, onConfirm: () => {}, photosOpen: true, photosAsked: false, onPhotosToggle: () => {} }));
+    ok(!/data-photos-bar/.test(unaskedRows), 'PB.unasked.rows the same with rows waiting (the other render site)');
     const { PhotosShortcut } = mod;
     {
       const on = renderToStaticMarkup(createElement(PhotosShortcut, { jobs: [], onOpen() {}, active: true }));

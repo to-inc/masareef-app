@@ -158,6 +158,11 @@ export default function App() {
   // The header's photos switch (Tarek, 2026-10-13: «when I tap it again, it switches off»):
   // on = To review with the «Photos» list unfolded on top; the list's own header flips it too.
   const [photosOpen, setPhotosOpen] = useState(false);
+  // Did HE ask for the Photos list (header button, «ready» toast)? Only then does an EMPTY
+  // list show its card (2026-12-13): a ← from his last saved photo reopens the list by
+  // itself, and must not bring back the empty «Nothing being processed» card.
+  const [photosAsked, setPhotosAsked] = useState(false);
+  useEffect(() => { if (!photosOpen) setPhotosAsked(false); }, [photosOpen]);
   const [staleQueue, setStaleQueue] = useState([]);
   // v4 P5: rows still on the phone (held for undo, or waiting for the network),
   // and the 6-second «اتحفظ ✓ — رجوع» toast that can still take one back.
@@ -547,7 +552,7 @@ export default function App() {
   // The header's Photos button and the «receipt is ready» toast: open the list on To review and scroll to it.
   const openPhotos = () => {
     const t = photosShortcutTap();
-    setSettingsOpen(false); setToast(null); setPhotosOpen(t.photosOpen); setTab(t.tab);
+    setSettingsOpen(false); setToast(null); setPhotosOpen(t.photosOpen); setPhotosAsked(true); setTab(t.tab);
     if (t.scroll) requestAnimationFrame(() => { const el = document.querySelector('[data-photos-bar]'); if (el) el.scrollIntoView({ block: 'start' }); });
   };
 
@@ -1246,7 +1251,7 @@ export default function App() {
                 {viewTab === 'inbox' && (
                   <InboxView
                     pending={data.pending} settled={settled}
-                    photos={photoJobs} photosOpen={photosOpen} onPhotosToggle={() => setPhotosOpen((o) => !o)}
+                    photos={photoJobs} photosOpen={photosOpen} photosAsked={photosAsked} onPhotosToggle={() => setPhotosOpen((o) => !o)}
                     onOpenPhoto={(job) => pushDetail(() => { captureFrom.current = 'inbox'; setOpenJobId(job.id); setTab('entry'); setEntryMode('receipt'); })}
                     onConfirm={confirmPending} onConfirmMany={confirmMany}
                     onEdited={refresh}
