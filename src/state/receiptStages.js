@@ -80,6 +80,19 @@ export function stalledJobs(jobs, isInFlight = () => false) {
 export const STALLED = { stage: 'failed', error: 'stalled', retryable: true };
 
 /**
+ * Photos whose read failed only because the call never got through («offline»).
+ * They go back in the queue by themselves (2026-12-14: the code promised this,
+ * but the worker only takes `queued` jobs, so he retried 7 of 13 by hand).
+ * Stalled reads are left to his «Try now»; a fuller version would retry those
+ * too once the restart cause is known.
+ */
+export const AUTO_RETRIES = 3;   // then it waits for «Try now»: no endless loop on a dead line (Fable audit)
+export function offlineFailed(jobs) {
+  return (Array.isArray(jobs) ? jobs : []).filter((j) => j && j.stage === 'failed' && j.error === 'offline'
+    && (j.autoRetries || 0) < AUTO_RETRIES);
+}
+
+/**
  * The next job the worker should pick up.
  *
  * Oldest-first, and ONLY when nothing is already in flight — the serial rule is

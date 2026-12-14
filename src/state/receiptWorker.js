@@ -15,7 +15,7 @@
  * job ends at `ready` and waits for him to tap أكّد on its confirm card. A batch
  * of receipts becomes a stack of cards, never a stack of rows (D10).
  */
-import { nextJob, resultStage, stalledJobs, STALLED, READ_LEASE_MS } from './receiptStages.js';
+import { nextJob, resultStage, stalledJobs, STALLED, READ_LEASE_MS, offlineFailed } from './receiptStages.js';
 
 export function createWorker({ queue, extract, onChange, onRead, onOutcome, leaseMs = READ_LEASE_MS }) {
   let running = false;
@@ -171,8 +171,30 @@ export function createWorker({ queue, extract, onChange, onRead, onOutcome, leas
     return true;
   }
 
+  /**
+   * Offline failures back in the queue, then read (2026-12-14). Only `queued` is
+   * ever picked, so before this an «offline» photo waited for his «Try now».
+   * Returns how many went back.
+   */
+  let retrying = false;   // launch, «online» and return can fire together: one pass at a time
+  async function retryOffline() {
+    if (retrying) return 0;
+    retrying = true;
+    let jobs = [];
+    try {
+      jobs = offlineFailed(await queue.all());
+      for (const j of jobs) {
+        await queue.update(j.id, { stage: 'queued', error: null, retryable: false, readingAt: null, autoRetries: (j.autoRetries || 0) + 1 });
+      }
+    } finally { retrying = false; }
+    if (jobs.length) onChange?.();
+    pump();
+    return jobs.length;
+  }
+
   return {
     pump,
+    retryOffline,
     cancel,
     isRunning: () => running,
     /** Is THIS job the one currently being read? The list uses it for its label. */

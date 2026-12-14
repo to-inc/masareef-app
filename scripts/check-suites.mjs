@@ -278,7 +278,9 @@ import { dirname, join } from 'node:path';
 // +9 i18n (dupApart, a new counted function).
 // 7707: +8 (Fable audit): +4 duplicates (same Visa text two days is silent, 31 Feb, New Year, a pair's key survives
 // an unrelated row), +4 u4 (a chain is two pairs; a shared row removed in one pair leaves the other; ×2 locales).
-const EXPECTED_ASSERTIONS = 7707;
+// 7710 on 2026-12-14: +3 test-queue — an offline-failed read goes back in the queue by itself; a stalled one waits;
+// capped at three automatic tries (Fable audit).
+const EXPECTED_ASSERTIONS = 7710;
 
 /** In the order they run. Adding a file here is adding it to `npm test`. */
 const SUITES = [

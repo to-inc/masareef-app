@@ -81,10 +81,21 @@ export async function restoreJob(job, { q = queue, w = runner() } = {}) {
   w.pump();
 }
 
+/**
+ * Offline failures go back in the queue on their own: on reconnect, on return to
+ * the app, and every 20 s while it is open (iOS on a hotspot does not always fire
+ * «online»). A re-sent photo within six hours is answered from the server's cache.
+ */
+export async function retryOffline() {
+  const n = await runner().retryOffline();
+  if (n) track('photo', { act: 'auto_retry', n });
+  return n;
+}
+
 export async function retryNow(job, { q = queue, w = runner() } = {}) {
   track('photo', { act: 'retry', stage: job.stage || '', error: job.error || '' });
   w.cancel(job.id);
-  await q.update(job.id, { stage: 'queued', error: null, retryable: false, readingAt: null });
+  await q.update(job.id, { stage: 'queued', error: null, retryable: false, readingAt: null, autoRetries: 0 });
   jobsChanged();
   w.pump();
 }

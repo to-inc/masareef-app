@@ -15,7 +15,7 @@
  */
 import {
   STAGES, isStage, nextJob, resultStage, cappedCount, isActionable, releaseCapped,
-  receiptVerdict, effectiveStage, jobMerchant,
+  receiptVerdict, effectiveStage, jobMerchant, offlineFailed,
 } from '../src/state/receiptStages.js';
 import { createWorker } from '../src/state/receiptWorker.js';
 
@@ -648,6 +648,24 @@ function fakeQueue(initial) {
   const w = createWorker({ queue: q, leaseMs: 5000, extract: async () => { throw new Error('network'); } });
   await w.pump();
   eq(`${q.snapshot()[0].stage}/${q.snapshot()[0].error}`, 'failed/offline', 'NETWORK: a call that throws is failed/offline, not stalled');
+}
+{
+  // 3b · …and it DOES retry by itself (2026-12-14: only `queued` was ever picked, so it waited for his tap)
+  const q = fakeQueue([job('o', 'failed', 1, { error: 'offline', retryable: true }), job('s', 'failed', 2, { error: 'stalled', retryable: true })]);
+  eq(offlineFailed(q.snapshot()).map((j) => j.id).join(), 'o', 'OFFLINE RETRY: only the offline failure is picked, not the stalled one');
+  const w = createWorker({ queue: q, extract: async () => okRes() });
+  const n = await w.retryOffline();
+  for (let i = 0; i < 50 && w.isRunning(); i++) await new Promise((r) => setTimeout(r, 10));
+  eq(`${n}/${q.snapshot()[0].stage}/${q.snapshot()[1].stage}`, '1/ready/failed', 'OFFLINE RETRY: it goes back in the queue and is read; the stalled one waits for his tap');
+  // …but a dead line does not loop: three automatic tries, then it waits for «Try now»
+  const q2 = fakeQueue([job('d', 'failed', 1, { error: 'offline', retryable: true })]);
+  const w2 = createWorker({ queue: q2, extract: async () => { throw new Error('network'); } });
+  const tries = [];
+  for (let k = 0; k < 5; k++) {
+    tries.push(await w2.retryOffline());
+    for (let i = 0; i < 50 && w2.isRunning(); i++) await new Promise((r) => setTimeout(r, 10));
+  }
+  eq(`${tries.join('')}/${q2.snapshot()[0].stage}/${q2.snapshot()[0].error}`, '11100/failed/offline', 'OFFLINE RETRY: capped at three tries on a line that stays dead');
 }
 {
   // 4 · storage refuses the stall write: the worker stops instead of spinning forever

@@ -56,7 +56,7 @@ import BookView from './views/BookView.jsx';
 // their chunks, so offline they open the same; only the first download is lighter.
 const BatchReviewView = lazy(() => import('./views/BatchReviewView.jsx'));
 import * as receiptQueue from './state/receiptQueue.js';
-import { runner, onJobsChange, enqueueFiles, jobsChanged, rereadNow } from './state/receiptRunner.js';
+import { runner, onJobsChange, enqueueFiles, jobsChanged, rereadNow, retryOffline } from './state/receiptRunner.js';
 import { usePhotoUndo } from './components/UndoInPlace.jsx';
 import { undoRemove } from './state/photoUndo.js';
 import { syncKept } from './state/keptLookalikes.js';
@@ -266,13 +266,15 @@ export default function App() {
   }, [photoJobs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const load = () => receiptQueue.all().then((jobs) => { setPhotoJobs(jobs); setPhotosLoaded(true); }).catch(() => {});
-    const kick = () => { load(); runner().pump(); };
+    const kick = () => { load(); retryOffline().catch(() => {}); };
     const off = onJobsChange(load);
     kick();
     window.addEventListener('online', kick);
     const vis = () => { if (document.visibilityState === 'visible') kick(); };
     document.addEventListener('visibilitychange', vis);
-    return () => { off(); window.removeEventListener('online', kick); document.removeEventListener('visibilitychange', vis); };
+    // «online» does not always fire on a hotspot; an offline-failed read is tried again every 20 s.
+    const tick = setInterval(() => { if (!document.hidden && navigator.onLine !== false) retryOffline().catch(() => {}); }, 20000);
+    return () => { off(); clearInterval(tick); window.removeEventListener('online', kick); document.removeEventListener('visibilitychange', vis); };
   }, []);
   // «Photo removed · Undo»: Remove is one tap, so it gets a way back (2026-10-31). Since
   // 2026-12-13 the Undo sits in the list, on the folded row (design B, state/photoUndo.js);
